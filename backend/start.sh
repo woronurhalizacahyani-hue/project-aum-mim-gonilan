@@ -12,4 +12,8 @@ if [ -z "${SECRET_KEY:-}" ]; then
     export SECRET_KEY="$(cat /state/django-key)"
 fi
 python manage.py migrate --noinput
+if [ "${LOCAL_COMPOSE:-}" = "1" ] && [ ! -f /state/seed-v1 ]; then
+    python manage.py seed_data
+    touch /state/seed-v1
+fi
 exec gunicorn config.wsgi:application --bind "0.0.0.0:${PORT:-8000}"

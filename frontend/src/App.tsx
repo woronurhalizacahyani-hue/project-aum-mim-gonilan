@@ -1,34 +1,20 @@
-import { useEffect, useState } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
-
-function Home() {
-  const [status, setStatus] = useState('Memeriksa koneksi API…')
-  useEffect(() => {
-    const controller = new AbortController()
-    async function checkApi() {
-      try {
-        const url = import.meta.env.VITE_API_URL
-        if (!url) throw new Error()
-        const response = await fetch(url, {
-          signal: controller.signal,
-          headers: { Accept: 'application/json' },
-        })
-        if (!response.ok) throw new Error()
-        await response.json()
-        setStatus('Terhubung ke API Django.')
-      } catch {
-        if (!controller.signal.aborted) setStatus('API belum terhubung. Periksa server Django dan VITE_API_URL.')
-      }
-    }
-    void checkApi()
-    return () => controller.abort()
-  }, [])
-  return <main><h1>MIM Gonilan</h1><p role="status">{status}</p></main>
-}
-
-export default function App() {
-  return <BrowserRouter><Routes>
-    <Route path="/" element={<Home />} />
-    <Route path="*" element={<main><h1>Halaman tidak ditemukan</h1><Link to="/">Ke beranda</Link></main>} />
-  </Routes></BrowserRouter>
-}
+import { useState } from 'react'
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { Data, Meta, Missing } from './api'
+import type {Item,News} from './api'
+import { Contact, Dashboard, Login } from './Forms'
+const menu=[['/','Beranda'],['/profil','Profil'],['/layanan','Program'],['/berita','Berita'],['/agenda','Agenda'],['/kontak','Kontak']]
+const logo='/muhammadiyah.svg'
+const date=(s:string)=>new Date(s.length===10?s+'T12:00:00':s).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})
+function Brand(){return <Link className="brand" to="/"><img src={logo} alt=""/><span>MIM Gonilan<small>Madrasah Ibtidaiyah Muhammadiyah</small></span></Link>}
+function Header(){const [open,set]=useState(false);return <header><div className="bar"><Brand/><button className="toggle" aria-expanded={open} onClick={()=>set(!open)}>Menu ☰</button><nav className={open?'open':''}>{menu.map(([p,n])=><NavLink key={p} to={p} end onClick={()=>set(false)}>{n}</NavLink>)}<Link className="login" to="/masuk" onClick={()=>set(false)}>Masuk ↗</Link></nav></div></header>}
+function Footer(){return <footer><div className="foot"><div><Brand/><Data<Item> path="profil/">{p=><p>{p.alamat}<br/>{p.telepon}<br/>{p.email}</p>}</Data></div><div><strong>Tautan terkait</strong><Data<Item[]> path="tautan/">{items=>items.map(i=><a key={i.id} href={i.url}>{i.nama} ↗</a>)}</Data></div></div><small>Website ini dibuat untuk tugas kuliah Pemrograman Web berbasis Framework, bukan website resmi MIM Gonilan. Ilustrasi madrasah dibuat untuk proyek ini. <a href="https://commons.wikimedia.org/wiki/File:Muhammadiyah.svg">Logo Muhammadiyah: K. H. Siradj Dahlan, vektor oleh Hibensis, via Wikimedia Commons, lisensi CC BY-SA 4.0.</a></small></footer>}
+function Heading({label,title,to}:{label?:string,title:string,to?:string}){return <div className="heading"><div>{label&&<span className="eyebrow">{label}</span>}<h2>{title}</h2></div>{to&&<Link to={to}>Lihat semua →</Link>}</div>}
+function Cards({items,kind}:{items:Item[],kind:string}){return items.length?<div className="cards">{items.map(i=><Link className="card" key={i.id} to={'/'+kind+'/'+i.slug}>{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt=""/>}<small>{kind==='berita'?date(i.tanggal_terbit):'Program madrasah'}</small><h3>{i.nama||i.judul}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></Link>)}</div>:<p className="empty">Belum ada {kind} yang tersedia.</p>}
+function Events({past=false,limit}:{past?:boolean,limit?:number}){return <Data<Item[]> path={'agenda/?waktu='+(past?'selesai':'akan-datang')}>{rows=>rows.length?rows.slice(0,limit).map(i=><article className="card" key={i.id}><small>{date(i.waktu_mulai)} · {new Date(i.waktu_mulai).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'})} WIB</small><h3>{i.nama}</h3><p>{i.tempat}</p><p>{i.keterangan}</p></article>):<p className="empty">Belum ada agenda {past?'terlaksana':'mendatang'} yang tercatat.</p>}</Data>}
+function Home(){return <><div className="hero"><div className="heroin"><div><span className="eyebrow"><i/> Pendidikan Muhammadiyah</span><h1>Madrasah Ibtidaiyah<br/><em>Muhammadiyah</em><br/>Gonilan.</h1><p>Mengenal pendidikan, kegiatan, dan kehidupan madrasah di Gonilan, Kartasura.</p><Link className="button" to="/profil">Kenali madrasah <span>→</span></Link> <Link className="second" to="/layanan">Lihat program</Link></div><figure><Data<Item> path="profil/">{p=><img src={p.gambar_utama||'/ilustrasi-madrasah.webp'} alt={p.gambar_utama?'Madrasah':'Ilustrasi lingkungan madrasah'}/>}</Data><figcaption>Gonilan, Kartasura <span>Jawa Tengah</span></figcaption></figure></div></div><div className="wrap"><Data<Item> path="profil/">{p=><div className="stats">{[1,2,3].map(i=><div key={i}><strong>{p['angka_'+i+'_nilai']||'—'}</strong><span>{p['angka_'+i+'_label']}{!p['angka_'+i+'_nilai']&&' · belum tersedia'}</span></div>)}</div>}</Data><section><Heading label="Pembelajaran" title="Program madrasah" to="/layanan"/><Data<Item[]> path="layanan/">{r=><Cards items={r.slice(0,3)} kind="layanan"/>}</Data></section><section><Heading title="Berita terbaru" to="/berita"/><Data<News> path="berita/">{r=><Cards items={r.results.slice(0,3)} kind="berita"/>}</Data></section><section><Heading title="Agenda mendatang" to="/agenda"/><Events limit={3}/></section></div></>}
+function Profile(){return <><h1>Profil madrasah</h1><Data<Item> path="profil/">{p=><div className="article">{['tentang','sejarah','visi','misi'].map(k=><section key={k}><h2>{k}</h2>{k==='misi'?<ol>{p.misi.split('\n').map(x=><li key={x}>{x}</li>)}</ol>:<p>{p[k]}</p>}</section>)}</div>}</Data><Heading title="Pengurus madrasah"/><Data<Item[]> path="pengurus/">{r=>r.length?r.map(i=><article className="card" key={i.id}>{i.foto&&<img src={i.foto} alt={i.nama}/>}<h3>{i.nama}</h3>{i.jabatan} · {i.periode||'Periode belum tersedia'}</article>):<p className="empty">Informasi pengurus belum tersedia.</p>}</Data></>}
+function Berita(){const [q,set]=useSearchParams();const search=q.get('q')||'';const page=Math.max(1,Number(q.get('page'))||1);return <><h1>Berita madrasah</h1><label>Cari berita<input type="search" value={search} placeholder="Masukkan kata kunci" onChange={e=>set({q:e.target.value,page:'1'},{replace:true})}/></label><Data<News> path={'berita/?page='+page+'&search='+encodeURIComponent(search)}>{r=><><Cards items={r.results} kind="berita"/><div className="pager">{r.previous&&<button onClick={()=>set({q:search,page:String(page-1)})}>← Sebelumnya</button>} Halaman {page} {r.next&&<button onClick={()=>set({q:search,page:String(page+1)})}>Berikutnya →</button>}</div></>}</Data></>}
+function Detail({kind}:{kind:string}){const {slug}=useParams();return <Data<Item> path={kind+'/'+slug+'/'}>{i=><div className="article"><Meta name={i.judul||i.nama}/><Link to={'/'+kind}>← Semua {kind}</Link><h1>{i.judul||i.nama}</h1>{i.tanggal_terbit&&<small>{date(i.tanggal_terbit)}</small>}{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt=""/>}<p>{i.isi||i.deskripsi}</p>{kind==='berita'&&<><Heading title="Berita lainnya"/><Data<News> path="berita/">{r=><Cards items={r.results.filter(x=>x.id!==i.id).slice(0,3)} kind="berita"/>}</Data></>}</div>}</Data>}
+function Layout(){const path=useLocation().pathname;const title=menu.find(([p])=>p===path)?.[1]||({masuk:'Masuk pengurus',kelola:'Dashboard pengurus'}[path.slice(1)])||'Halaman madrasah';return <><Meta name={title}/><Header/><main className={path==='/'?'':'wrap inner'}><Routes><Route path="/" element={<Home/>}/><Route path="/profil" element={<Profile/>}/><Route path="/layanan" element={<><h1>Program madrasah</h1><Data<Item[]> path="layanan/">{r=><Cards items={r} kind="layanan"/>}</Data></>}/><Route path="/berita" element={<Berita/>}/>{['berita','layanan'].map(k=><Route key={k} path={'/'+k+'/:slug'} element={<Detail kind={k}/>}/>)}<Route path="/agenda" element={<><h1>Agenda madrasah</h1><Heading title="Akan datang"/><Events/><Heading title="Sudah terlaksana"/><Events past/></>}/><Route path="/kontak" element={<Contact/>}/><Route path="/masuk" element={<Login/>}/><Route path="/kelola" element={<Dashboard/>}/><Route path="*" element={<Missing/>}/></Routes></main><Footer/></>}
+export default function App(){return <BrowserRouter><Layout/></BrowserRouter>}

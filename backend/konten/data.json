@@ -1,0 +1,76 @@
+{
+  "Profil": [
+    {
+      "nama": "MI Muhammadiyah Gonilan",
+      "nama_singkat": "MIM Gonilan",
+      "jenis": "AUM pendidikan",
+      "organisasi_induk": "",
+      "tagline": "Islami, Cerdas, Berkemajuan",
+      "tentang": "MI Muhammadiyah Gonilan (NPSN 60711725 / NSM 111233110065) merupakan Amal Usaha Muhammadiyah (AUM) jenjang pendidikan dasar yang berdiri sejak 1 Agustus 1965 di Desa Gonilan, Kecamatan Kartasura, Kabupaten Sukoharjo, Jawa Tengah.\nMadrasah berakreditasi A ini memadukan kurikulum ilmu pengetahuan dan teknologi berbasis keterampilan abad 21 (4C: Critical Thinking, Creativity, Collaboration, Communication) dengan pembinaan nilai-nilai keislaman dan program Tahfidzul Qur'an.",
+      "sejarah": "Madrasah Ibtidaiyah Muhammadiyah Gonilan didirikan pada 1 Agustus 1965 (era 1960-an) yang pada awalnya menempati rumah penduduk. Dalam perkembangannya, perintis madrasah Bapak Sudjari Dahlan mengajak masyarakat mewakafkan tanah untuk pembangunan madrasah.\nTanah bangunan awal diwakafkan oleh Bapak Abu Yahmin (Allahuyarham), kemudian disusul wakaf dari Bapak Suhudi (Allahuyarham), serta pada tahun 2000-an wakaf tanah seluas ±400 m² di belakang madrasah oleh Bapak H. Sudjudi dan Ibu Hj. Siwi Marwiyati. Keberlanjutan madrasah juga ditopang oleh masyarakat sekitar melalui kegiatan rutin bulanan Majelis Infaqan.",
+      "visi": "Mewujudkan generasi pemelajar yang unggul dalam ketauhidan, keilmuan, berakhlak mulia dan berkemajuan.",
+      "misi": "Menanamkan nilai-nilai ketauhidan yang kokoh berdasarkan Al-Qur’an dan As-Sunnah secara berkelanjutan.\nMengembangkan budaya literasi dan keilmuan yang mengintegrasikan sains dengan nilai-nilai ajaran Islam.\nMengimplementasikan kurikulum pendidikan yang terintegrasi secara komprehensif dengan nilai-nilai Keislaman dan Kemuhammadiyahan.\nMengoptimalkan potensi kognitif dan psikomotorik peserta didik untuk mencetak individu yang memiliki kemampuan berpikir kritis dan pemecahan masalah secara adaptif.\nMenyelenggarakan pembelajaran inovatif berbasis teknologi informasi serta memperkuat keterampilan komunikasi dalam bahasa asing.",
+      "alamat": "Tuwak RT 01 / RW 02, Desa Gonilan, Kec. Kartasura, Kab. Sukoharjo, Jawa Tengah 57169",
+      "telepon": "(0271) 730749",
+      "email": "mimgonilankartasura@yahoo.co.id",
+      "jam_layanan": "",
+      "gambar_utama": "",
+      "angka_1_label": "Tahun Berdiri",
+      "angka_1_nilai": "1965",
+      "angka_2_label": "Akreditasi Madrasah",
+      "angka_2_nilai": "A",
+      "angka_3_label": "Rombongan belajar",
+      "angka_3_nilai": "16"
+    }
+  ],
+  "Layanan": [
+    {
+      "nama": "Percepatan Mahir Membaca Al-Qur'an dengan Metode Al-Husna",
+      "deskripsi": "Program Percepatan Mahir Membaca Al-Qur'an dengan Metode Al-Husna merupakan salah satu program unggulan MIM Gonilan (Kartasura – Sukoharjo) dengan tagline \"Islami, Cerdas, Berkemajuan\" dan \"Madrasah Hebat Bermartabat\". Program ini dirancang sebagai langkah awal membentuk generasi Qur'ani dengan pendekatan pembelajaran yang praktis, mudah, dan menyenangkan, sehingga membantu peserta didik membaca Al-Qur'an dengan lebih mudah dan cepat.\n\nKeunggulan Program\nEfektif dan mudah dipahami: Menggunakan metode Al-Husna yang terbukti efektif serta mudah diikuti oleh peserta didik.\n\nFokus pada percepatan tartil dan benar: Mengarahkan siswa untuk mempercepat kemampuan membaca Al-Qur'an secara tartil dan sesuai kaidah.\n\nDidampingi guru kompeten: Dibimbing oleh tenaga pendidik yang sabar, kompeten, dan berpengalaman.\n\nMembentuk kebiasaan sejak dini: Menanamkan rutinitas membaca Al-Qur'an sejak usia dini dengan suasana belajar yang menyenangkan.\n\nMenumbuhkan cinta Al-Qur'an dan akhlak mulia: Menguatkan kedekatan peserta didik dengan Al-Qur'an sekaligus membentuk karakter berakhlak mulia dalam bingkai \"Bersama Al-Qur'an, Raih Prestasi Dunia dan Akhirat\".",
+      "ringkasan": "Belajar membaca Al-Qur’an melalui pendekatan praktis dengan metode Al-Husna."
+    },
+    {
+      "nama": "Tahfidzul Qur’an",
+      "ringkasan": "Pembinaan hafalan Al-Qur’an dalam pendidikan dasar di MIM Gonilan.",
+      "deskripsi": "Profil madrasah mencatat Tahfidzul Qur’an sebagai bagian dari pembinaan keislaman. Dokumen tujuan madrasah juga mencantumkan hafalan pilihan Juz 30 sebagai target lulusan.",
+      "urutan": 1
+    },
+    {
+      "nama": "Perpustakaan madrasah",
+      "ringkasan": "Layanan perpustakaan untuk mendukung budaya membaca di lingkungan madrasah.",
+      "deskripsi": "Madrasah mencantumkan koordinator perpustakaan dalam daftar pembagian tugas. Pengunjung dapat menghubungi sekretariat untuk informasi jadwal layanan.",
+      "urutan": 2
+    }
+  ],
+  "Berita": [
+    {
+      "judul": "Kampanye Rangers Bumi Tingkatkan Kesadaran Siswa MI Muhammadiyah Gonilan Pilah Sampah",
+      "ringkasan": "Siswa MI Muhammadiyah Gonilan mengikuti kegiatan kampanye lingkungan Rangers Bumi untuk menumbuhkan kepedulian dalam memilah sampah sejak dini.",
+      "isi": "MI Muhammadiyah Gonilan menyambut antusias rangkaian kegiatan kampanye lingkungan 'Rangers Bumi' yang bertujuan meningkatkan kesadaran peserta didik mengenai pentingnya memilah sampah. Kegiatan edukatif ini sejalan dengan misi madrasah dalam membangun budaya peduli lingkungan hidup di kalangan warga sekolah.",
+      "tanggal_terbit": "2024-12-19",
+      "status": "terbit"
+    }
+  ],
+  "Tautan": [
+    {
+      "nama": "Pimpinan Pusat Muhammadiyah",
+      "url": "https://muhammadiyah.or.id",
+      "urutan": 0
+    },
+    {
+      "nama": "Profil Sekolah Kita Kemendikdasmen (NPSN 60711725)",
+      "url": "https://sekolah.data.kemendikdasmen.go.id/profil-sekolah/5FBEEC18-A7E7-4983-89A5-C3C4D1B9358A",
+      "urutan": 1
+    },
+    {
+      "nama": "Instagram Resmi MI Muhammadiyah Gonilan (@mim_gonilan)",
+      "url": "https://www.instagram.com/mim_gonilan",
+      "urutan": 2
+    },
+    {
+      "nama": "Lokasi Google Maps MI Muhammadiyah Gonilan",
+      "url": "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II",
+      "urutan": 3
+    }
+  ]
+}
