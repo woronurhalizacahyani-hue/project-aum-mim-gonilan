@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+db.sqlite3*
+media/
+staticfiles/
+node_modules/
+dist/
+.pytest_cache/
+.DS_Store
+# Environment variables
+.env
+.env.*
+!.env.example
