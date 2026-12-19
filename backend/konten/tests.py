@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from .models import Berita, Pesan
+from .models import Berita, Pesan, Profil
 
 
 class MadrasahTests(APITestCase):
@@ -22,6 +22,19 @@ class MadrasahTests(APITestCase):
         for resource in ["profil", "pengurus", "layanan", "agenda", "berita", "tautan"]:
             with self.subTest(resource=resource):
                 self.assertEqual(self.client.get(f"/api/{resource}/").status_code, 200)
+
+    def test_profile_includes_graduation_goals(self):
+        profile = Profil.objects.get(pk=1)
+        profile.tujuan = "Juz \u00e2\u20ac\u02dcAmma"
+        profile.save(update_fields=["tujuan"])
+        call_command("seed_data")
+
+        response = self.client.get("/api/profil/")
+        goals = response.data["tujuan"].splitlines()
+        self.assertEqual(len(goals), 6)
+        self.assertIn("Juz 30", goals[1])
+        self.assertIn("Juz \u2018Amma", goals[1])
+        self.assertNotIn("\u00e2\u20ac", goals[1])
 
     def test_hidden_news(self):
         today = timezone.localdate()

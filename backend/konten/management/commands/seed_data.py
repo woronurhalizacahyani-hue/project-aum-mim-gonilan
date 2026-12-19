@@ -11,10 +11,15 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        data = json.loads(Path(models.__file__).with_name("data.json").read_text())
+        data = json.loads(Path(models.__file__).with_name("data.json").read_text(encoding="utf-8"))
         for name, rows in data.items():
             model = apps.get_model("konten", name)
             for row in rows:
                 key = "judul" if name == "Berita" else "nama"
                 lookup = {"pk": 1} if name == "Profil" else {key: row[key]}
-                model.objects.get_or_create(**lookup, defaults=row)
+                instance, _ = model.objects.get_or_create(**lookup, defaults=row)
+                if name == "Profil" and row.get("tujuan") and (
+                    not instance.tujuan or "\u00e2\u20ac" in instance.tujuan
+                ):
+                    instance.tujuan = row["tujuan"]
+                    instance.save(update_fields=["tujuan"])

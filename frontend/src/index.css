@@ -421,3 +421,360 @@ footer > small {
   .inner h1 { font-size: 40px; }
   section { margin: 38px 0; }
 }
+
+/* Profil madrasah */
+.wrap.inner:has(> .profile-page) { width: 100%; padding: 0; }
+.profile-page {
+  --title: #17384a;
+  --muted: #617681;
+  --profile-line: #d9e2e3;
+  background: #f5f6f3;
+  color: #344c58;
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.profile-layout {
+  width: min(1080px, calc(100% - 64px));
+  margin-inline: auto;
+  padding-block: 48px 68px;
+}
+.profile-layout > :is(section, details) { scroll-margin-top: 24px; }
+.profile-layout > [role="status"] { min-height: 50vh; }
+
+/* Identitas madrasah */
+.profile-intro {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 22px clamp(32px, 5vw, 62px);
+  margin: 0 0 42px;
+}
+.profile-heading .eyebrow { color: var(--blue-dark); gap: 10px; }
+.profile-heading .eyebrow i { width: 24px; }
+.profile-heading h1 {
+  font-size: clamp(32px, 4vw, 46px);
+  line-height: 1.12;
+  color: var(--title);
+  letter-spacing: -.04em;
+  font-weight: 730;
+  margin: 12px 0 8px;
+  text-wrap: balance;
+}
+.profile-heading p {
+  color: var(--blue-dark);
+  font-size: 15px;
+  font-weight: 600;
+}
+.profile-intro figure {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  margin: 0;
+}
+.profile-intro img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.profile-intro figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+}
+.profile-heading { grid-column: 1; grid-row: 1; }
+.profile-about {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  color: #405965;
+}
+.profile-about p { text-wrap: pretty; }
+.profile-about p + p { margin-top: 12px; }
+.profile-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--profile-line);
+  font-size: 13px;
+}
+.profile-codes div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.profile-codes dt {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.profile-codes dd { margin: 0; color: var(--title); font-weight: 650; }
+
+.profile-layout .profile-vision {
+  margin: 0 0 42px;
+  padding: 24px 28px;
+  border-left: 4px solid #e3b844;
+  border-radius: 5px;
+  background: #e8f0f1;
+}
+.profile-vision .profile-section-heading { margin-bottom: 10px; }
+.profile-vision .profile-section-heading > div > p {
+  color: var(--blue-dark);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-weight: 700;
+}
+.profile-vision .profile-section-heading h2 {
+  color: var(--blue-dark);
+  font-size: 23px;
+  line-height: 1.25;
+}
+.profile-vision blockquote {
+  margin: 0 0 0 52px;
+  color: var(--title);
+  font-weight: 620;
+  font-size: clamp(18px, 2vw, 23px);
+  letter-spacing: -.02em;
+  line-height: 1.5;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+/* The profile follows the madrasah's history as a scrollable timeline. */
+.profile-history, .profile-content-section { margin: 0 0 44px; }
+.profile-section-heading {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+.profile-section-index {
+  padding-top: 3px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.profile-section-heading > div > p {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+.profile-section-heading h2 {
+  margin-top: 3px;
+  color: var(--title);
+  font-size: clamp(23px, 2.8vw, 31px);
+  font-weight: 710;
+  line-height: 1.2;
+}
+.profile-timeline {
+  list-style: none;
+  margin: 0 0 0 22px;
+  padding: 0 0 0 25px;
+  border-left: 1px solid #b9cdd1;
+}
+.profile-timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(110px, 150px) minmax(0, 1fr);
+  gap: 22px;
+  padding: 0 0 28px;
+}
+.profile-timeline li:last-child { padding-bottom: 0; }
+.profile-timeline li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: -31px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #f5f6f3;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.profile-timeline li > span {
+  color: var(--blue-dark);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.profile-timeline li p {
+  max-width: 760px;
+  color: #405965;
+  text-wrap: pretty;
+}
+.profile-points, .profile-team ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.profile-points {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 36px;
+  row-gap: 0;
+}
+.profile-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--profile-line);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.profile-points span {
+  flex: none;
+  padding-top: 1px;
+  color: var(--blue-dark);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.profile-team-panel { border-block: 1px solid var(--profile-line); }
+.profile-team-panel summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 17px 4px;
+  color: var(--title);
+  list-style: none;
+}
+.profile-team-panel summary::-webkit-details-marker { display: none; }
+.profile-team-panel summary h2 { color: inherit; font-size: 18px; }
+.profile-team-panel summary svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.profile-team-panel summary span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  color: var(--blue);
+}
+.profile-team-panel summary span::before,
+.profile-team-panel summary span::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 13px;
+  height: 2px;
+  background: currentColor;
+}
+.profile-team-panel summary span::after { transform: rotate(90deg); }
+.profile-team-panel[open] summary span::after { transform: rotate(0); }
+.profile-team-panel summary:focus-visible { outline: 3px solid #86c9e8; }
+.profile-team-panel > :not(summary) { padding: 2px 0 24px 36px; }
+.profile-team li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+.profile-team li + li { margin-top: 12px; }
+.profile-team strong { color: var(--title); }
+.profile-team small { color: var(--muted); }
+.profile-team a {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--blue-dark);
+}
+
+@media (max-width: 880px) {
+  .profile-layout { width: calc(100% - 48px); }
+  .profile-intro { gap: 18px 30px; }
+}
+@media (max-width: 740px) {
+  .profile-layout {
+    max-width: 580px;
+    width: calc(100% - 36px);
+    padding-block: 30px 48px;
+  }
+  .profile-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+    margin-bottom: 30px;
+  }
+  .profile-heading, .profile-about, .profile-intro figure {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .profile-intro figure { grid-row: 2; }
+  .profile-heading h1 { font-size: clamp(30px, 8vw, 40px); }
+  .profile-heading p { font-size: 14px; }
+  .profile-about { font-size: 14px; }
+  .profile-codes { column-gap: 16px; }
+  .profile-layout .profile-vision { padding: 20px 22px; margin-bottom: 22px; }
+  .profile-vision blockquote { margin-left: 46px; font-size: 17px; }
+  .profile-section-heading { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+  .profile-section-heading h2 { font-size: 24px; }
+  .profile-timeline { margin-left: 10px; padding-left: 21px; }
+  .profile-timeline li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-bottom: 22px; }
+  .profile-timeline li::before { left: -27px; }
+  .profile-points { grid-template-columns: minmax(0, 1fr); }
+  .profile-points li { font-size: 13px; }
+  .profile-team-panel summary { padding: 15px 2px; gap: 10px; }
+  .profile-team-panel summary h2 { font-size: 15px; }
+  .profile-team-panel > :not(summary) { padding: 0 0 18px 30px; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .profile-team-panel summary { transition: color .2s; }
+  .profile-team-panel summary span::after { transition: transform .25s; }
+  .profile-pending { opacity: 0; }
+  .profile-shown {
+    animation: profile-rise .82s cubic-bezier(.16,1,.3,1) var(--reveal-delay, 0ms) backwards;
+  }
+  .profile-intro figure.profile-shown { animation-name: profile-photo-in; }
+  .profile-timeline li:nth-child(even).profile-shown { animation-name: profile-enter-right; }
+  .profile-points li:nth-child(odd).profile-shown { animation-name: profile-enter-left; }
+  .profile-points li:nth-child(even).profile-shown { animation-name: profile-enter-right; }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  .profile-pending { opacity: 0; }
+  .profile-shown { animation: profile-fade .35s ease var(--reveal-delay, 0ms) backwards; }
+}
+@keyframes profile-rise {
+  from { opacity: 0; transform: translateY(38px); filter: blur(5px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes profile-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes profile-photo-in {
+  from { opacity: 0; transform: translateX(34px) scale(.97); filter: blur(5px); }
+  to { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+}
+@keyframes profile-enter-left {
+  from { opacity: 0; transform: translate(-26px, 16px); filter: blur(4px); }
+  to { opacity: 1; transform: translate(0); filter: blur(0); }
+}
+@keyframes profile-enter-right {
+  from { opacity: 0; transform: translate(26px, 16px); filter: blur(4px); }
+  to { opacity: 1; transform: translate(0); filter: blur(0); }
+}

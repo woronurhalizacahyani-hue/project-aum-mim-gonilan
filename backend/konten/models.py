@@ -13,6 +13,7 @@ class Profil(models.Model):
     sejarah = models.TextField(blank=True)
     visi = models.TextField(blank=True)
     misi = models.TextField(blank=True)
+    tujuan = models.TextField(blank=True)
     alamat = models.TextField(blank=True)
     telepon = models.TextField(blank=True)
     email = models.EmailField()
