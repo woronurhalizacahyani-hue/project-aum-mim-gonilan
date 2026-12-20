@@ -12,7 +12,93 @@ function Footer(){return <footer><div className="foot"><div className="footer-ab
 function Heading({label,title,to}:{label?:string,title:string,to?:string}){return <div className="heading"><div>{label&&<span className="eyebrow">{label}</span>}<h2>{title}</h2></div>{to&&<Link to={to}>Lihat semua →</Link>}</div>}
 function Cards({items,kind}:{items:Item[],kind:string}){return items.length?<div className="cards">{items.map(i=><Link className="card" key={i.id} to={'/'+kind+'/'+i.slug}>{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt=""/>}<small>{kind==='berita'?date(i.tanggal_terbit):'Program madrasah'}</small><h3>{i.nama||i.judul}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></Link>)}</div>:<p className="empty">Belum ada {kind} yang tersedia.</p>}
 function Events({past=false,limit}:{past?:boolean,limit?:number}){return <Data<Item[]> path={'agenda/?waktu='+(past?'selesai':'akan-datang')}>{rows=>rows.length?rows.slice(0,limit).map(i=><article className="card" key={i.id}><small>{date(i.waktu_mulai)} · {new Date(i.waktu_mulai).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'})} WIB</small><h3>{i.nama}</h3><p>{i.tempat}</p><p>{i.keterangan}</p></article>):<p className="empty">Belum ada agenda {past?'terlaksana':'mendatang'} yang tercatat.</p>}</Data>}
-function Home(){return <><div className="hero"><div className="heroin"><div><span className="eyebrow"><i/> Pendidikan Muhammadiyah</span><h1>Madrasah Ibtidaiyah<br/><em>Muhammadiyah</em><br/>Gonilan.</h1><p>Mengenal pendidikan, kegiatan, dan kehidupan madrasah di Gonilan, Kartasura.</p><Link className="button" to="/profil">Kenali madrasah <span>→</span></Link> <Link className="second" to="/layanan">Lihat program</Link></div><figure><Data<Item> path="profil/">{p=><img src={p.gambar_utama||'/ilustrasi-madrasah.webp'} alt={p.gambar_utama?'Madrasah':'Ilustrasi lingkungan madrasah'}/>}</Data><figcaption>Gonilan, Kartasura <span>Jawa Tengah</span></figcaption></figure></div></div><div className="wrap"><Data<Item> path="profil/">{p=><div className="stats">{[1,2,3].map(i=><div key={i}><strong>{p['angka_'+i+'_nilai']||'—'}</strong><span>{p['angka_'+i+'_label']}{!p['angka_'+i+'_nilai']&&' · belum tersedia'}</span></div>)}</div>}</Data><section><Heading label="Pembelajaran" title="Program madrasah" to="/layanan"/><Data<Item[]> path="layanan/">{r=><Cards items={r.slice(0,3)} kind="layanan"/>}</Data></section><section><Heading title="Berita terbaru" to="/berita"/><Data<News> path="berita/">{r=><Cards items={r.results.slice(0,3)} kind="berita"/>}</Data></section><section><Heading title="Agenda mendatang" to="/agenda"/><Events limit={3}/></section></div></>}
+function AnimatedStat({ value }: { value: string }) {
+  const [current, setCurrent] = useState(0)
+  const numeric = /^-?\d+$/.test(value) ? Number(value) : null
+
+  useEffect(() => {
+    if (numeric === null) {
+      setCurrent(0)
+      return
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setCurrent(numeric)
+      return
+    }
+
+    let frame = 0
+    const started = performance.now()
+    const duration = 1400
+    const tick = (now: number) => {
+      const progress = Math.min((now - started) / duration, 1)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setCurrent(Math.round(numeric * eased))
+      if (progress < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [numeric, value])
+
+  return <>{numeric === null ? value : current}</>
+}
+
+function Home(){
+  const revealSection = useHomeReveal()
+  return <div className="home-page">
+    <div className="hero">
+      <div className="heroin">
+        <div className="home-hero-copy">
+          <span className="eyebrow"><i/> Pendidikan Muhammadiyah</span>
+          <h1 className="home-hero-title">
+            <span>Madrasah Ibtidaiyah</span>
+            <em>Muhammadiyah</em>
+            <span>Gonilan.</span>
+          </h1>
+          <p>Mengenal pendidikan, kegiatan, dan kehidupan madrasah di Gonilan, Kartasura.</p>
+          <div className="home-hero-actions">
+            <Link className="button" to="/profil">Kenali madrasah <span>→</span></Link>
+            <Link className="button home-secondary-button" to="/layanan">Lihat program <span>→</span></Link>
+          </div>
+        </div>
+        <figure><Data<Item> path="profil/">{p=><img src={p.gambar_utama||'/ilustrasi-madrasah.webp'} alt={p.gambar_utama?'Madrasah':'Ilustrasi lingkungan madrasah'}/>}</Data><figcaption>Gonilan, Kartasura <span>Jawa Tengah</span></figcaption></figure>
+      </div>
+    </div>
+    <div className="wrap">
+      <Data<Item> path="profil/">{p=><div className="stats">{[1,2,3].map(i=>{
+        const value = p['angka_'+i+'_nilai'] || '—'
+        return <div className="home-stat" key={i}><strong><AnimatedStat value={value}/></strong><span>{p['angka_'+i+'_label']}{!p['angka_'+i+'_nilai']&&' · belum tersedia'}</span></div>
+      })}</div>}</Data>
+      <section className="home-section home-scroll-section" ref={revealSection}><Heading label="Pembelajaran" title="Program madrasah" to="/layanan"/><Data<Item[]> path="layanan/">{r=><Cards items={r.slice(0,3)} kind="layanan"/>}</Data></section>
+      <section className="home-section home-scroll-section" ref={revealSection}><Heading title="Berita terbaru" to="/berita"/><Data<News> path="berita/">{r=><Cards items={r.results.slice(0,3)} kind="berita"/>}</Data></section>
+      <section className="home-section home-scroll-section" ref={revealSection}><Heading title="Agenda mendatang" to="/agenda"/><Events limit={3}/></section>
+    </div>
+  </div>
+}
+
+function useHomeReveal() {
+  const observer = useRef<IntersectionObserver | null>(null)
+  return useCallback((element: HTMLElement | null) => {
+    if (!element) return
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      element.classList.add('home-scroll-shown')
+      return
+    }
+
+    observer.current ??= new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const item = entry.target as HTMLElement
+        if (entry.isIntersecting) {
+          item.classList.remove('home-scroll-pending')
+          item.classList.add('home-scroll-shown')
+          observer.current?.unobserve(item)
+        }
+      })
+    }, { rootMargin: '0px 0px -10%' })
+
+    element.classList.add('home-scroll-pending')
+    observer.current.observe(element)
+  }, [])
+}
 // Stagger only elements entering together, so off-screen rows wait for their turn.
 function useProfileReveal() {
   const observer = useRef<IntersectionObserver | null>(null)
@@ -54,8 +140,7 @@ function profileLines(text: string) {
 
 function ProfileIntro({ profile }: { profile: Item }) {
   const reveal = useProfileReveal()
-  const codes = profile.tentang?.match(/\s*\(NPSN\s+(\d+)\s*\/\s*NSM\s+(\d+)\)/i)
-  const about = codes ? profile.tentang.replace(codes[0], '') : profile.tentang
+  const about = profile.tentang?.replace(/\s*\(NPSN\s+\d+\s*\/\s*NSM\s+\d+\)/i, '') || ''
 
   // Keep direct links to a section working after the API response arrives.
   useEffect(() => {
@@ -84,10 +169,24 @@ function ProfileIntro({ profile }: { profile: Item }) {
     </figure>
     <div className="profile-about">
       {profileLines(about).map((line, i) => <p ref={reveal} key={i}>{line}</p>)}
-      {codes && <dl className="profile-codes" ref={reveal}>
-        <div><dt>NPSN</dt><dd>{codes[1]}</dd></div>
-        <div><dt>NSM</dt><dd>{codes[2]}</dd></div>
-      </dl>}
+      {(about.match(/1\s+Agustus\s+1965/i) || profile.angka_2_nilai) &&
+        <div className="profile-facts" ref={reveal}>
+          {about.match(/1\s+Agustus\s+1965/i) && <div className="profile-founded">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="7" y="10" width="34" height="31" rx="5" fill="none" stroke="currentColor" strokeWidth="2.5"/>
+              <path d="M7 18h34M15 6v8m18-8v8M16 27h7m-7 7h16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+            </svg>
+            <span>Berdiri <strong>1 Agustus 1965</strong></span>
+          </div>}
+          {profile.angka_2_nilai && <div className="profile-accreditation">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="21" r="15" fill="none" stroke="currentColor" strokeWidth="2.5"/>
+              <path d="m24 11 3 6 7 1-5 5 1.2 7-6.2-3-6.2 3 1.2-7-5-5 7-1Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
+              <path d="m15 33-3 9 8-4 4 7 3-9m6-3 3 9-8-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/>
+            </svg>
+            <span>Akreditasi <strong>{profile.angka_2_nilai}</strong></span>
+          </div>}
+        </div>}
     </div>
   </section>
 }
@@ -100,11 +199,10 @@ function ProfileSummary({ title, icon }: { title: string, icon: string }) {
   </summary>
 }
 
-function ProfileSectionHeading({ number, eyebrow, title }: { number: string, eyebrow: string, title: string }) {
+function ProfileSectionHeading({ eyebrow, title }: { eyebrow?: string, title: string }) {
   const reveal = useProfileReveal()
   return <div className="profile-section-heading" ref={reveal}>
-    <span className="profile-section-index" aria-hidden="true">{number}</span>
-    <div><p>{eyebrow}</p><h2>{title}</h2></div>
+    <div>{eyebrow && <p>{eyebrow}</p>}<h2>{title}</h2></div>
   </div>
 }
 
@@ -116,7 +214,7 @@ function ProfileTimeline({ text }: { text: string }) {
   })
 
   return <section id="profil-sejarah" className="profile-history">
-    <ProfileSectionHeading number="01" eyebrow="Perjalanan" title="Sejarah madrasah"/>
+    <ProfileSectionHeading eyebrow="Perjalanan" title="Sejarah Madrasah"/>
     <ol className="profile-timeline">
       {milestones.map(({ date, description }) => <li ref={reveal} key={description}>
         <span>{date}</span><p>{description}</p>
@@ -142,16 +240,18 @@ function Profile() {
       <Data<Item> path="profil/">{p => <>
         <ProfileIntro profile={p}/>
         <ProfileTimeline text={p.sejarah}/>
-        <section id="profil-visi" className="profile-vision" ref={reveal}>
-          <ProfileSectionHeading number="02" eyebrow="Arah pendidikan" title="Visi madrasah"/>
-          <blockquote>{p.visi}</blockquote>
-        </section>
-        <section id="profil-misi" className="profile-content-section" ref={reveal}>
-          <ProfileSectionHeading number="03" eyebrow="Prinsip pendidikan" title="Misi"/>
-          <ProfilePoints text={p.misi}/>
-        </section>
+        <div className="profile-vision-mission">
+          <section id="profil-visi" className="profile-vision" ref={reveal}>
+            <ProfileSectionHeading eyebrow="Arah pendidikan" title="Visi Madrasah"/>
+            <blockquote>{p.visi}</blockquote>
+          </section>
+          <section id="profil-misi" className="profile-content-section profile-mission" ref={reveal}>
+            <ProfileSectionHeading eyebrow="Prinsip pendidikan" title="Misi Madrasah"/>
+            <ProfilePoints text={p.misi}/>
+          </section>
+        </div>
         <section id="profil-tujuan" className="profile-content-section" ref={reveal}>
-          <ProfileSectionHeading number="04" eyebrow="Hasil yang diharapkan" title="Tujuan pendidikan"/>
+          <ProfileSectionHeading eyebrow="Hasil yang diharapkan" title="Tujuan Pendidikan"/>
           <ProfilePoints text={p.tujuan}/>
         </section>
       </>}</Data>
