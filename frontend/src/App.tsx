@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Data, Meta, Missing } from './api'
 import type {Item,News} from './api'
-import { Contact, Dashboard, Login } from './Forms'
-const menu=[['/','Beranda'],['/profil','Profil'],['/layanan','Program'],['/berita','Berita'],['/agenda','Agenda'],['/kontak','Kontak']]
+import { Contact } from './Forms'
+const menu=[['/','Beranda'],['/profil','Profil'],['/pengurus','Pengurus'],['/layanan','Program'],['/berita','Berita'],['/agenda','Agenda'],['/kontak','Kontak']]
 const logo='/muhammadiyah.svg'
 const date=(s:string)=>new Date(s.length===10?s+'T12:00:00':s).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})
 function Brand(){return <Link className="brand footer-brand" to="/"><span className="footer-logos"><img className="footer-mim-logo" src="/logo-mim-gonilan-vertical-transparent.png" alt="Logo MIM Gonilan"/><img className="footer-muhammadiyah-logo" src={logo} alt="Logo Muhammadiyah"/></span></Link>}
-function Header(){const [open,set]=useState(false);return <header><div className="bar"><Link to="/" className="school-brand" aria-label="MIM Gonilan — Beranda"><img src="/logo-mim-gonilan.webp" alt="MIM Gonilan, Kartasura–Sukoharjo"/></Link><button className="toggle" aria-expanded={open} onClick={()=>set(!open)}>Menu ☰</button><nav className={open?'open':''}>{menu.map(([p,n])=><NavLink key={p} to={p} end onClick={()=>set(false)}>{n}</NavLink>)}<Link className="login" to="/masuk" onClick={()=>set(false)}>Masuk ↗</Link></nav></div></header>}
+function Header(){
+  const [open,set]=useState(false)
+  return <header><div className="bar"><Link to="/" className="school-brand" aria-label="MIM Gonilan — Beranda"><img src="/logo-mim-gonilan.webp" alt="MIM Gonilan, Kartasura–Sukoharjo"/></Link><button className="toggle" aria-expanded={open} onClick={()=>set(!open)}>Menu ☰</button><nav className={open?'open':''}>{menu.map(([p,n])=><NavLink key={p} to={p} end onClick={()=>set(false)}>{n}</NavLink>)}</nav></div></header>
+}
 function Footer(){return <footer><div className="foot"><div className="footer-about"><Brand/><p>Madrasah Ibtidaiyah Muhammadiyah Gonilan</p></div><div className="footer-social"><strong>Ikuti Kami</strong><div className="social-list"><a href="https://www.facebook.com/p/MI-Muhammadiyah-Gonilan-100004624758142/?locale=id_ID" target="_blank" rel="noreferrer" aria-label="Facebook MI Muhammadiyah Gonilan"><img src="/facebook.svg" alt="Facebook"/></a><a href="https://www.instagram.com/mim_gokar65/" target="_blank" rel="noreferrer" aria-label="Instagram mim_gokar65"><img src="/instagram.svg" alt="Instagram"/></a><a href="https://www.tiktok.com/@mim_gokar65" target="_blank" rel="noreferrer" aria-label="TikTok mim_gokar65"><img src="/tiktok.svg" alt="TikTok"/></a><a href="https://www.youtube.com/@mim_gokar" target="_blank" rel="noreferrer" aria-label="YouTube MIM Gokar"><img src="/youtube.svg" alt="YouTube"/></a></div></div><div className="footer-contact"><strong>Kontak Kami</strong><a className="contact-link" href="tel:+6227730749">Telepon: (0271) 730749</a><a className="contact-link" href="mailto:mimgonilankartasura@yahoo.co.id">Email: mimgonilankartasura@yahoo.co.id</a><a className="contact-link" href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II" target="_blank" rel="noreferrer">Alamat: Tuwak RT 01/RW 02, Desa Gonilan, Kartasura, Sukoharjo</a></div><div className="footer-hours"><strong>Jam Operasional</strong><p>Senin–Kamis<br/><b>07.00–14.30 WIB</b></p><p>Jumat &amp; Sabtu<br/><b>07.00–10.00 WIB</b></p></div></div><small>Website ini dibuat untuk tugas kuliah Pemrograman Web berbasis Framework, bukan website resmi MIM Gonilan. <a href="https://commons.wikimedia.org/wiki/File:Muhammadiyah.svg">Logo Muhammadiyah: K. H. Siradj Dahlan, vektor oleh Hibensis, via Wikimedia Commons, lisensi CC BY-SA 4.0.</a></small></footer>}
 function Heading({label,title,to}:{label?:string,title:string,to?:string}){return <div className="heading"><div>{label&&<span className="eyebrow">{label}</span>}<h2>{title}</h2></div>{to&&<Link to={to}>Lihat semua →</Link>}</div>}
 function Cards({items,kind}:{items:Item[],kind:string}){return items.length?<div className="cards">{items.map(i=><Link className="card" key={i.id} to={'/'+kind+'/'+i.slug}>{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt=""/>}<small>{kind==='berita'?date(i.tanggal_terbit):'Program madrasah'}</small><h3>{i.nama||i.judul}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></Link>)}</div>:<p className="empty">Belum ada {kind} yang tersedia.</p>}
@@ -191,14 +195,6 @@ function ProfileIntro({ profile }: { profile: Item }) {
   </section>
 }
 
-function ProfileSummary({ title, icon }: { title: string, icon: string }) {
-  return <summary>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon}/></svg>
-    <h2>{title}</h2>
-    <span aria-hidden="true"/>
-  </summary>
-}
-
 function ProfileSectionHeading({ eyebrow, title }: { eyebrow?: string, title: string }) {
   const reveal = useProfileReveal()
   return <div className="profile-section-heading" ref={reveal}>
@@ -255,23 +251,165 @@ function Profile() {
           <ProfilePoints text={p.tujuan}/>
         </section>
       </>}</Data>
-      <details id="profil-pengurus" className="profile-team-panel" ref={reveal}>
-        <ProfileSummary title="Pengurus" icon="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM16 4a3.5 3.5 0 0 1 0 7m2 4a4 4 0 0 1 4 4v2"/>
-        <div className="profile-team">
-          <Data<Item[]> path="pengurus/">{rows => rows.length ?
-            <ul>{rows.map(item => <li key={item.id} ref={reveal}>
-              <div><strong>{item.nama}</strong><p>{item.jabatan}</p></div>
-              <small>{item.periode || 'Periode belum tersedia'}</small>
-            </li>)}</ul>
-            : <p>Informasi pengurus belum tersedia.</p>}
-          </Data>
-          <Link to="/kontak">Hubungi madrasah →</Link>
+    </div>
+  </div>
+}
+function OrgNode({ title, name, level, delay, className = '', children }: {
+  title: string
+  name?: string
+  level: number
+  delay: number
+  className?: string
+  children?: ReactNode
+}) {
+  return <article className={`org-node ${className}`} data-level={level}
+    style={{ animationDelay: `${delay}ms` }}>
+    <h3>{title}</h3>
+    {name && <p>{name}</p>}
+    {children}
+  </article>
+}
+
+function OrgConnector({ level, delay, orientation = 'vertical', className = '' }: {
+  level: number
+  delay: number
+  orientation?: 'vertical' | 'horizontal'
+  className?: string
+}) {
+  return <span className={`org-connector org-connector--${orientation} ${className}`}
+    data-level={level} style={{ animationDelay: `${delay}ms` }} aria-hidden="true"/>
+}
+
+function Pengurus() {
+  const orgNodeIntervalMs = 480
+  const orgLineDurationMs = 420
+  let nodeOrder = 0
+  const nextNodeDelay = () => nodeOrder++ * orgNodeIntervalMs
+  const nextLineDelay = () => Math.max(0, nodeOrder * orgNodeIntervalMs - orgLineDurationMs)
+
+  const coordinators = [
+    { title: 'Qur’an, Al-Islam, Kemuhammadiyahan', name: 'Afad Hajar Parwoto, S.Kom.I.' },
+    { title: 'Ekstrakurikuler dan Lomba', name: 'Natalia Ernawati, S.Pd.' },
+    { title: 'Sarana dan Prasarana (Sarpras)', name: 'Gunanto Hari Sayoko, S.Pd.' },
+    { title: 'Perpustakaan', name: 'Mar’atun Mustaghfiroh, S.Pd.' },
+    { title: 'Medsos dan Humas', name: 'Kiki Amalia Istiqomah, S.Pd.' },
+  ]
+  const grades: { title: string; classes: { label: string; name?: string }[] }[] = [
+    { title: 'Kelas I', classes: [
+      { label: 'I A', name: 'Nuf Fadlilah, S.Th.I.' },
+      { label: 'I B', name: 'Nopvi Suryanti, S. Pd.' },
+      { label: 'I C' },
+    ] },
+    { title: 'Kelas II', classes: [
+      { label: 'II A', name: 'Aruma Puji Astutik, S. Pd.' },
+      { label: 'II B', name: 'Asri Purwaningrum, S. Pd.I.' },
+      { label: 'II C', name: 'Auda Silmia, S.Pd.' },
+    ] },
+    { title: 'Kelas III', classes: [
+      { label: 'III A', name: 'Mufidatul Azizah, M.Pd.' },
+      { label: 'III B', name: 'Safa Salwa Salsabila, S.Pd.' },
+      { label: 'III C', name: 'Kiki Amelia Istiqomah, S. Pd.' },
+    ] },
+    { title: 'Kelas IV', classes: [
+      { label: 'IV A', name: 'Fadia Maratush Sholihah, S. Pd.' },
+      { label: 'IV B', name: 'Mar’atun Mustaghfiroh, S.Pd.' },
+      { label: 'IV C', name: 'Zizin Nurwaningsih, S.Pd.I.' },
+    ] },
+    { title: 'Kelas V', classes: [
+      { label: 'V A', name: 'Afad Hajar Parwoto, S. Kom.I.' },
+      { label: 'V B', name: 'Ihsanudin, S.Pd.I.' },
+      { label: 'V C', name: 'Chotijah Astri Suwarsih, S.Pd.' },
+    ] },
+    { title: 'Kelas VI', classes: [
+      { label: 'VI A', name: 'Anyta Nur Khoiriyah, S.Pd.' },
+      { label: 'VI B', name: 'Natalia Ernawati, S.Pd.' },
+      { label: 'VI C' },
+    ] },
+  ]
+  return <div className="profile-page">
+    <div className="profile-layout org-layout">
+      <section className="org-section">
+        <header className="org-chart-heading">
+          <span className="eyebrow"><i/>Struktur Organisasi 2026</span>
+          <h1>MI Muhammadiyah Gonilan Kartasura</h1>
+        </header>
+        <p className="org-chart-hint">Geser ke samping untuk melihat seluruh bagan.</p>
+        <div className="org-chart-viewport">
+          <div className="org-chart">
+            <div className="org-row org-row--head">
+              <OrgNode title="Komite Madrasah" level={1} delay={nextNodeDelay()} className="org-node--committee"/>
+              <OrgConnector level={1} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>
+              <OrgNode title="Kepala Madrasah" name="Muslih Hamidi, S.H., M.H." level={1} delay={nextNodeDelay()} className="org-node--principal"/>
+            </div>
+            <OrgConnector level={1} delay={nextLineDelay()}/>
+            <div className="org-row org-row--pairs" data-level={2}
+              style={{ animationDelay: `${nextLineDelay()}ms` }}>
+              <OrgNode title="Bendahara Madrasah" name="Sundari" level={2} delay={nextNodeDelay()}/>
+              <OrgConnector level={2} delay={nextLineDelay()} orientation="horizontal"/>
+              <OrgNode title="Operator Madrasah" name="Ahmad Shofiuzzuhri, M.E." level={2} delay={nextNodeDelay()}/>
+            </div>
+            <OrgConnector level={2} delay={nextLineDelay()}/>
+            <div className="org-row org-row--side" data-level={3}
+              style={{ animationDelay: `${nextLineDelay()}ms` }}>
+              <OrgNode title="Wakil Kepala Madrasah" level={3} delay={nextNodeDelay()} className="org-node--main"/>
+              <OrgConnector level={3} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>
+              <OrgNode title="Pengembang Mutu Madrasah" name="Iswan Tuti, S.Pd., M.Pd." level={3} delay={nextNodeDelay()} className="org-node--aside"/>
+            </div>
+            <OrgConnector level={3} delay={nextLineDelay()}/>
+            <div className="org-row org-row--pairs" data-level={4}
+              style={{ animationDelay: `${nextLineDelay()}ms` }}>
+              <OrgNode title="Waka Kurikulum" name="Zizin Nurwaningsih, S.Pd.I." level={4} delay={nextNodeDelay()}/>
+              <OrgConnector level={4} delay={nextLineDelay()} orientation="horizontal"/>
+              <OrgNode title="Waka Kesiswaan" name="Danang Muhtar Safi’i, M.Pd." level={4} delay={nextNodeDelay()}/>
+            </div>
+            <OrgConnector level={4} delay={nextLineDelay()}/>
+            <OrgNode title="Koordinator" level={5} delay={nextNodeDelay()} className="org-node--center"/>
+            <OrgConnector level={5} delay={nextLineDelay()}/>
+            <div className="org-branch-grid org-branch-grid--five" data-level={6}
+              style={{ animationDelay: `${nextLineDelay()}ms` }}>
+              {coordinators.map(({ title, name }) => <div className="org-branch-item" key={title}>
+                <OrgConnector level={6} delay={nextLineDelay()}/>
+                <OrgNode title={title} name={name} level={6} delay={nextNodeDelay()}/>
+              </div>)}
+            </div>
+            <OrgConnector level={6} delay={nextLineDelay()} className="org-connector--branch-gap"/>
+            <OrgNode title="Wali Kelas" level={7} delay={nextNodeDelay()} className="org-node--center"/>
+            <OrgConnector level={7} delay={nextLineDelay()} className="org-connector--branch-gap"/>
+            <div className="org-branch-grid org-branch-grid--seven" data-level={8}
+              style={{ animationDelay: `${nextLineDelay()}ms` }}>
+              {grades.map(({ title, classes }) => <div className="org-branch-item" key={title}>
+                <OrgConnector level={8} delay={nextLineDelay()}/>
+                <OrgNode title={title} level={8} delay={nextNodeDelay()}>
+                  <ul className="org-class-list">{classes.map(({ label, name }) =>
+                    <li key={label}>{label}{name && <span className="org-class-teacher">{name}</span>}</li>)}</ul>
+                </OrgNode>
+              </div>)}
+              <div className="org-branch-item" key="guru-mapel">
+                <OrgConnector level={8} delay={nextLineDelay()}/>
+                <OrgNode title="Guru Mapel" level={8} delay={nextNodeDelay()}>
+                  <ul className="org-class-list org-class-list--teachers">
+                    <li>Istianah, S. Ag.</li>
+                    <li>Sri Lestari, S.Pd.</li>
+                    <li>Isnaini Qoiriyah, S.Pd.</li>
+                  </ul>
+                </OrgNode>
+              </div>
+            </div>
+            <OrgConnector level={8} delay={nextLineDelay()}/>
+            <div className="org-row org-row--guard" data-level={9}
+              style={{ animationDelay: `${nextLineDelay()}ms` }}>
+              <OrgConnector level={9} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>
+              <OrgNode title="Penjaga" level={9} delay={nextNodeDelay()} className="org-node--aside"/>
+            </div>
+            <OrgConnector level={9} delay={nextLineDelay()}/>
+            <OrgNode title="Siswa" level={10} delay={nextNodeDelay()} className="org-node--center"/>
+          </div>
         </div>
-      </details>
+      </section>
     </div>
   </div>
 }
 function Berita(){const [q,set]=useSearchParams();const search=q.get('q')||'';const page=Math.max(1,Number(q.get('page'))||1);return <><h1>Berita madrasah</h1><label>Cari berita<input type="search" value={search} placeholder="Masukkan kata kunci" onChange={e=>set({q:e.target.value,page:'1'},{replace:true})}/></label><Data<News> path={'berita/?page='+page+'&search='+encodeURIComponent(search)}>{r=><><Cards items={r.results} kind="berita"/><div className="pager">{r.previous&&<button onClick={()=>set({q:search,page:String(page-1)})}>← Sebelumnya</button>} Halaman {page} {r.next&&<button onClick={()=>set({q:search,page:String(page+1)})}>Berikutnya →</button>}</div></>}</Data></>}
 function Detail({kind}:{kind:string}){const {slug}=useParams();return <Data<Item> path={kind+'/'+slug+'/'}>{i=><div className="article"><Meta name={i.judul||i.nama}/><Link to={'/'+kind}>← Semua {kind}</Link><h1>{i.judul||i.nama}</h1>{i.tanggal_terbit&&<small>{date(i.tanggal_terbit)}</small>}{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt=""/>}<p>{i.isi||i.deskripsi}</p>{kind==='berita'&&<><Heading title="Berita lainnya"/><Data<News> path="berita/">{r=><Cards items={r.results.filter(x=>x.id!==i.id).slice(0,3)} kind="berita"/>}</Data></>}</div>}</Data>}
-function Layout(){const path=useLocation().pathname;const title=menu.find(([p])=>p===path)?.[1]||({masuk:'Masuk pengurus',kelola:'Dashboard pengurus'}[path.slice(1)])||'Halaman madrasah';return <><Meta name={title}/><Header/><main className={path==='/'?'':'wrap inner'}><Routes><Route path="/" element={<Home/>}/><Route path="/profil" element={<Profile/>}/><Route path="/layanan" element={<><h1>Program madrasah</h1><Data<Item[]> path="layanan/">{r=><Cards items={r} kind="layanan"/>}</Data></>}/><Route path="/berita" element={<Berita/>}/>{['berita','layanan'].map(k=><Route key={k} path={'/'+k+'/:slug'} element={<Detail kind={k}/>}/>)}<Route path="/agenda" element={<><h1>Agenda madrasah</h1><Heading title="Akan datang"/><Events/><Heading title="Sudah terlaksana"/><Events past/></>}/><Route path="/kontak" element={<Contact/>}/><Route path="/masuk" element={<Login/>}/><Route path="/kelola" element={<Dashboard/>}/><Route path="*" element={<Missing/>}/></Routes></main><Footer/></>}
+function Layout(){const path=useLocation().pathname;const title=menu.find(([p])=>p===path)?.[1]||'Halaman madrasah';return <><Meta name={title}/><Header/><main className={path==='/'?'':'wrap inner'}><Routes><Route path="/" element={<Home/>}/><Route path="/profil" element={<Profile/>}/><Route path="/pengurus" element={<Pengurus/>}/><Route path="/layanan" element={<><h1>Program madrasah</h1><Data<Item[]> path="layanan/">{r=><Cards items={r} kind="layanan"/>}</Data></>}/><Route path="/berita" element={<Berita/>}/>{['berita','layanan'].map(k=><Route key={k} path={'/'+k+'/:slug'} element={<Detail kind={k}/>}/>)}<Route path="/agenda" element={<><h1>Agenda madrasah</h1><Heading title="Akan datang"/><Events/><Heading title="Sudah terlaksana"/><Events past/></>}/><Route path="/kontak" element={<Contact/>}/><Route path="*" element={<Missing/>}/></Routes></main><Footer/></>}
 export default function App(){return <BrowserRouter><Layout/></BrowserRouter>}

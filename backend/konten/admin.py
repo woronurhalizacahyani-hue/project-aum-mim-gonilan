@@ -1,6 +1,10 @@
 from django.contrib import admin
 from . import models as m
 
+admin.site.site_header = "Administrasi MIM Gonilan"
+admin.site.site_title = "Admin MIM Gonilan"
+admin.site.index_title = "Pengelolaan Konten Madrasah"
+
 
 @admin.register(m.Profil)
 class ProfilAdmin(admin.ModelAdmin):

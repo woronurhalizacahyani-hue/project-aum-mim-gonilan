@@ -1,0 +1,201 @@
+:root,
+html[data-theme="light"],
+html[data-theme="auto"] {
+  --primary: #0875a8;
+  --secondary: #075f89;
+  --accent: #f2c94c;
+  --body-bg: #f5f8fa;
+  --body-fg: #17384a;
+  --header-bg: #075f89;
+  --header-color: #ffffff;
+  --header-branding-color: #ffffff;
+  --breadcrumbs-bg: #064e70;
+  --breadcrumbs-fg: #dcecf2;
+  --breadcrumbs-link-fg: #ffffff;
+  --link-fg: #0875a8;
+  --link-hover-color: #075f89;
+  --button-bg: #0875a8;
+  --button-hover-bg: #075f89;
+  --default-button-bg: #075f89;
+  --default-button-hover-bg: #064a6b;
+  --mim-surface: #ffffff;
+  --mim-border: #dbe6ec;
+  --mim-input-bg: #ffffff;
+  --mim-input-border: #cbd9df;
+  --mim-login-glow: #eaf5f8;
+  --mim-label: #17384a;
+}
+
+html[data-theme="dark"] {
+  --primary: #43a9d2;
+  --secondary: #0c3c54;
+  --accent: #f2c94c;
+  --body-bg: #172a35;
+  --body-fg: #e6eef1;
+  --header-bg: #0c3c54;
+  --header-color: #ffffff;
+  --header-branding-color: #ffffff;
+  --breadcrumbs-bg: #082f43;
+  --breadcrumbs-fg: #dcecf2;
+  --breadcrumbs-link-fg: #ffffff;
+  --link-fg: #63bde2;
+  --link-hover-color: #9bd6ef;
+  --button-bg: #0875a8;
+  --button-hover-bg: #075f89;
+  --default-button-bg: #075f89;
+  --default-button-hover-bg: #064a6b;
+  --mim-surface: #203744;
+  --mim-border: #365664;
+  --mim-input-bg: #172a35;
+  --mim-input-border: #4c6571;
+  --mim-login-glow: #203744;
+  --mim-label: #e6eef1;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --primary: #43a9d2;
+    --secondary: #0c3c54;
+    --accent: #f2c94c;
+    --body-bg: #172a35;
+    --body-fg: #e6eef1;
+    --header-bg: #0c3c54;
+    --header-color: #ffffff;
+    --header-branding-color: #ffffff;
+    --breadcrumbs-bg: #082f43;
+    --breadcrumbs-fg: #dcecf2;
+    --breadcrumbs-link-fg: #ffffff;
+    --link-fg: #63bde2;
+    --link-hover-color: #9bd6ef;
+    --button-bg: #0875a8;
+    --button-hover-bg: #075f89;
+    --default-button-bg: #075f89;
+    --default-button-hover-bg: #064a6b;
+    --mim-surface: #203744;
+    --mim-border: #365664;
+    --mim-input-bg: #172a35;
+    --mim-input-border: #4c6571;
+    --mim-login-glow: #203744;
+    --mim-label: #e6eef1;
+  }
+}
+
+body {
+  font-family: "Montserrat", "Segoe UI", Arial, sans-serif;
+}
+
+#header {
+  border-bottom: 3px solid var(--accent);
+  box-shadow: 0 2px 12px rgb(7 32 54 / 10%);
+}
+
+#site-name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+#site-name a {
+  color: var(--header-color);
+}
+
+#site-name a:hover {
+  color: var(--accent);
+}
+
+body.login {
+  background: linear-gradient(180deg, var(--mim-login-glow) 0, var(--body-bg) 300px);
+}
+
+body.login #container {
+  box-sizing: border-box;
+  width: min(394px, calc(100% - 32px));
+  margin: 100px auto 24px;
+  overflow: hidden;
+  border: 1px solid var(--mim-border);
+  border-radius: 14px;
+  background: var(--mim-surface);
+  box-shadow: 0 18px 48px rgb(7 32 54 / 12%);
+}
+
+body.login #header {
+  min-height: 0;
+  padding: 14px 20px;
+}
+
+body.login #content {
+  padding: 18px 20px 16px;
+  border: 0;
+  background: var(--mim-surface);
+}
+
+body.login #content-main {
+  float: none;
+  width: 100%;
+}
+
+body.login .form-row {
+  margin: 0 0 11px;
+  padding: 0;
+  border: 0;
+}
+
+body.login .form-row label {
+  display: block;
+  float: none;
+  width: auto;
+  margin: 0 0 4px;
+  color: var(--mim-label);
+  font-weight: 600;
+}
+
+body.login .form-row input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--mim-input-border);
+  border-radius: 8px;
+  background: var(--mim-input-bg);
+  color: var(--mim-label);
+  font: inherit;
+}
+
+body.login .form-row input:focus {
+  border-color: #0875a8;
+  outline: 3px solid rgb(8 117 168 / 16%);
+}
+
+body.login .submit-row {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+body.login .submit-row input {
+  float: none;
+  width: 100%;
+  margin: 0;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #0875a8;
+  color: #ffffff;
+  font: 700 14px "Montserrat", "Segoe UI", Arial, sans-serif;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+
+body.login .submit-row input:hover {
+  background: #075f89;
+  transform: translateY(-1px);
+}
+
+body.login .errornote {
+  border-left: 4px solid #ba2121;
+  border-radius: 7px;
+}
+
+body.login .password-reset-link {
+  margin-top: 16px;
+  text-align: center;
+}
