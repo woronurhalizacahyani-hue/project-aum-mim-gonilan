@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Data, Meta, Missing } from './api'
 import type {Item,News} from './api'
 import { Contact } from './Forms'
+import { MasukPengurus, PesanMasuk } from './Management'
 const menu=[['/','Beranda'],['/profil','Profil'],['/pengurus','Pengurus'],['/layanan','Program'],['/berita','Berita'],['/agenda','Agenda'],['/kontak','Kontak']]
 const logo='/muhammadiyah.svg'
 const newsPreviewPhoto='/preview-news.jpg'
@@ -281,134 +282,140 @@ function OrgConnector({ level, delay, orientation = 'vertical', className = '' }
     data-level={level} style={{ animationDelay: `${delay}ms` }} aria-hidden="true"/>
 }
 
+type OrgMember = {
+  id: number
+  nama: string
+  jabatan: string
+  periode: string
+  tingkat: number
+  urutan: number
+  rincian: string
+}
+
 function Pengurus() {
   const orgNodeIntervalMs = 480
   const orgLineDurationMs = 420
-  let nodeOrder = 0
-  const nextNodeDelay = () => nodeOrder++ * orgNodeIntervalMs
-  const nextLineDelay = () => Math.max(0, nodeOrder * orgNodeIntervalMs - orgLineDurationMs)
+  return <Data<OrgMember[]> path="pengurus/">{items => {
+    let nodeOrder = 0
+    const nextNodeDelay = () => nodeOrder++ * orgNodeIntervalMs
+    const nextLineDelay = () => Math.max(0, nodeOrder * orgNodeIntervalMs - orgLineDurationMs)
+    const membersAt = (level: number) => items
+      .filter(item => item.tingkat === level)
+      .sort((a, b) => a.urutan - b.urutan || a.id - b.id)
+    const renderNode = (member: OrgMember, className = '') => {
+      const details = member.rincian.split(/\r?\n/).filter(Boolean).map(line => {
+        const [label, ...name] = line.split('|')
+        return { label: label.trim(), name: name.join('|').trim() }
+      })
+      return <OrgNode key={member.id} title={member.jabatan} name={member.nama || undefined}
+        level={member.tingkat} delay={nextNodeDelay()} className={className}>
+        {details.length > 0 && <ul className={`org-class-list ${member.jabatan === 'Guru Mapel' ? 'org-class-list--teachers' : ''}`}>
+          {details.map((detail, index) => <li key={`${member.id}-${index}`}>
+            {detail.label}{detail.name && <span className="org-class-teacher">{detail.name}</span>}
+          </li>)}
+        </ul>}
+      </OrgNode>
+    }
+    const centerRow = (level: number) => {
+      const members = membersAt(level)
+      if (!members.length) return null
+      return <div className="org-center-row" data-level={level} key={`center-${level}`}>
+        {members.map(member => renderNode(member, 'org-node--center'))}
+      </div>
+    }
+    const period = items.find(item => item.periode)?.periode
 
-  const coordinators = [
-    { title: 'Qur’an, Al-Islam, Kemuhammadiyahan', name: 'Afad Hajar Parwoto, S.Kom.I.' },
-    { title: 'Ekstrakurikuler dan Lomba', name: 'Natalia Ernawati, S.Pd.' },
-    { title: 'Sarana dan Prasarana (Sarpras)', name: 'Gunanto Hari Sayoko, S.Pd.' },
-    { title: 'Perpustakaan', name: 'Mar’atun Mustaghfiroh, S.Pd.' },
-    { title: 'Medsos dan Humas', name: 'Kiki Amalia Istiqomah, S.Pd.' },
-  ]
-  const grades: { title: string; classes: { label: string; name?: string }[] }[] = [
-    { title: 'Kelas I', classes: [
-      { label: 'I A', name: 'Nuf Fadlilah, S.Th.I.' },
-      { label: 'I B', name: 'Nopvi Suryanti, S. Pd.' },
-      { label: 'I C' },
-    ] },
-    { title: 'Kelas II', classes: [
-      { label: 'II A', name: 'Aruma Puji Astutik, S. Pd.' },
-      { label: 'II B', name: 'Asri Purwaningrum, S. Pd.I.' },
-      { label: 'II C', name: 'Auda Silmia, S.Pd.' },
-    ] },
-    { title: 'Kelas III', classes: [
-      { label: 'III A', name: 'Mufidatul Azizah, M.Pd.' },
-      { label: 'III B', name: 'Safa Salwa Salsabila, S.Pd.' },
-      { label: 'III C', name: 'Kiki Amelia Istiqomah, S. Pd.' },
-    ] },
-    { title: 'Kelas IV', classes: [
-      { label: 'IV A', name: 'Fadia Maratush Sholihah, S. Pd.' },
-      { label: 'IV B', name: 'Mar’atun Mustaghfiroh, S.Pd.' },
-      { label: 'IV C', name: 'Zizin Nurwaningsih, S.Pd.I.' },
-    ] },
-    { title: 'Kelas V', classes: [
-      { label: 'V A', name: 'Afad Hajar Parwoto, S. Kom.I.' },
-      { label: 'V B', name: 'Ihsanudin, S.Pd.I.' },
-      { label: 'V C', name: 'Chotijah Astri Suwarsih, S.Pd.' },
-    ] },
-    { title: 'Kelas VI', classes: [
-      { label: 'VI A', name: 'Anyta Nur Khoiriyah, S.Pd.' },
-      { label: 'VI B', name: 'Natalia Ernawati, S.Pd.' },
-      { label: 'VI C' },
-    ] },
-  ]
-  return <div className="profile-page">
-    <div className="profile-layout org-layout">
-      <section className="org-section">
-        <header className="org-chart-heading">
-          <span className="eyebrow"><i/>Struktur Organisasi 2026</span>
-          <h1>MI Muhammadiyah Gonilan Kartasura</h1>
-        </header>
-        <p className="org-chart-hint">Geser ke samping untuk melihat seluruh bagan.</p>
-        <div className="org-chart-viewport">
-          <div className="org-chart">
-            <div className="org-row org-row--head">
-              <OrgNode title="Komite Madrasah" level={1} delay={nextNodeDelay()} className="org-node--committee"/>
-              <OrgConnector level={1} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>
-              <OrgNode title="Kepala Madrasah" name="Muslih Hamidi, S.H., M.H." level={1} delay={nextNodeDelay()} className="org-node--principal"/>
-            </div>
-            <OrgConnector level={1} delay={nextLineDelay()}/>
-            <div className="org-row org-row--pairs" data-level={2}
-              style={{ animationDelay: `${nextLineDelay()}ms` }}>
-              <OrgNode title="Bendahara Madrasah" name="Sundari" level={2} delay={nextNodeDelay()}/>
-              <OrgConnector level={2} delay={nextLineDelay()} orientation="horizontal"/>
-              <OrgNode title="Operator Madrasah" name="Ahmad Shofiuzzuhri, M.E." level={2} delay={nextNodeDelay()}/>
-            </div>
-            <OrgConnector level={2} delay={nextLineDelay()}/>
-            <div className="org-row org-row--side" data-level={3}
-              style={{ animationDelay: `${nextLineDelay()}ms` }}>
-              <OrgNode title="Wakil Kepala Madrasah" level={3} delay={nextNodeDelay()} className="org-node--main"/>
-              <OrgConnector level={3} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>
-              <OrgNode title="Pengembang Mutu Madrasah" name="Iswan Tuti, S.Pd., M.Pd." level={3} delay={nextNodeDelay()} className="org-node--aside"/>
-            </div>
-            <OrgConnector level={3} delay={nextLineDelay()}/>
-            <div className="org-row org-row--pairs" data-level={4}
-              style={{ animationDelay: `${nextLineDelay()}ms` }}>
-              <OrgNode title="Waka Kurikulum" name="Zizin Nurwaningsih, S.Pd.I." level={4} delay={nextNodeDelay()}/>
-              <OrgConnector level={4} delay={nextLineDelay()} orientation="horizontal"/>
-              <OrgNode title="Waka Kesiswaan" name="Danang Muhtar Safi’i, M.Pd." level={4} delay={nextNodeDelay()}/>
-            </div>
-            <OrgConnector level={4} delay={nextLineDelay()}/>
-            <OrgNode title="Koordinator" level={5} delay={nextNodeDelay()} className="org-node--center"/>
-            <OrgConnector level={5} delay={nextLineDelay()}/>
-            <div className="org-branch-grid org-branch-grid--five" data-level={6}
-              style={{ animationDelay: `${nextLineDelay()}ms` }}>
-              {coordinators.map(({ title, name }) => <div className="org-branch-item" key={title}>
-                <OrgConnector level={6} delay={nextLineDelay()}/>
-                <OrgNode title={title} name={name} level={6} delay={nextNodeDelay()}/>
-              </div>)}
-            </div>
-            <OrgConnector level={6} delay={nextLineDelay()} className="org-connector--branch-gap"/>
-            <OrgNode title="Wali Kelas" level={7} delay={nextNodeDelay()} className="org-node--center"/>
-            <OrgConnector level={7} delay={nextLineDelay()} className="org-connector--branch-gap"/>
-            <div className="org-branch-grid org-branch-grid--seven" data-level={8}
-              style={{ animationDelay: `${nextLineDelay()}ms` }}>
-              {grades.map(({ title, classes }) => <div className="org-branch-item" key={title}>
-                <OrgConnector level={8} delay={nextLineDelay()}/>
-                <OrgNode title={title} level={8} delay={nextNodeDelay()}>
-                  <ul className="org-class-list">{classes.map(({ label, name }) =>
-                    <li key={label}>{label}{name && <span className="org-class-teacher">{name}</span>}</li>)}</ul>
-                </OrgNode>
-              </div>)}
-              <div className="org-branch-item" key="guru-mapel">
-                <OrgConnector level={8} delay={nextLineDelay()}/>
-                <OrgNode title="Guru Mapel" level={8} delay={nextNodeDelay()}>
-                  <ul className="org-class-list org-class-list--teachers">
-                    <li>Istianah, S. Ag.</li>
-                    <li>Sri Lestari, S.Pd.</li>
-                    <li>Isnaini Qoiriyah, S.Pd.</li>
-                  </ul>
-                </OrgNode>
+    return <div className="profile-page">
+      <div className="profile-layout org-layout">
+        <section className="org-section">
+          <header className="org-chart-heading">
+            <span className="eyebrow"><i/>Struktur Organisasi {period || ''}</span>
+            <h1>MI Muhammadiyah Gonilan Kartasura</h1>
+          </header>
+          <p className="org-chart-hint">Geser ke samping untuk melihat seluruh bagan.</p>
+          {items.length === 0
+            ? <p className="empty">Data struktur organisasi belum tersedia.</p>
+            : <div className="org-chart-viewport">
+              <div className="org-chart">
+                {membersAt(1).length > 0 && <div className="org-row org-row--head">
+                  {membersAt(1).map((member, index) => <Fragment key={member.id}>
+                    {index === 1 && <OrgConnector level={1} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>}
+                    {renderNode(member, index === 0 ? 'org-node--committee' : index === 1 ? 'org-node--principal' : '')}
+                  </Fragment>)}
+                </div>}
+                {membersAt(2).length > 0 && <>
+                  <OrgConnector level={1} delay={nextLineDelay()}/>
+                  <div className="org-row org-row--pairs" data-level={2}>
+                    {membersAt(2).map((member, index) => <Fragment key={member.id}>
+                      {index > 0 && <OrgConnector level={2} delay={nextLineDelay()} orientation="horizontal"/>}
+                      {renderNode(member)}
+                    </Fragment>)}
+                  </div>
+                </>}
+                {membersAt(3).length > 0 && <>
+                  <OrgConnector level={2} delay={nextLineDelay()}/>
+                  <div className="org-row org-row--side" data-level={3}>
+                    {membersAt(3).map((member, index) => renderNode(
+                      member,
+                      index === 0 ? 'org-node--main' : index === 1 ? 'org-node--aside' : '',
+                    ))}
+                    {membersAt(3).length > 1 && <OrgConnector level={3} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>}
+                  </div>
+                </>}
+                {membersAt(4).length > 0 && <>
+                  <OrgConnector level={3} delay={nextLineDelay()}/>
+                  <div className="org-row org-row--pairs" data-level={4}>
+                    {membersAt(4).map((member, index) => <Fragment key={member.id}>
+                      {index > 0 && <OrgConnector level={4} delay={nextLineDelay()} orientation="horizontal"/>}
+                      {renderNode(member)}
+                    </Fragment>)}
+                  </div>
+                </>}
+                {membersAt(5).length > 0 && <>
+                  <OrgConnector level={4} delay={nextLineDelay()}/>
+                  {centerRow(5)}
+                </>}
+                {membersAt(6).length > 0 && <>
+                  <OrgConnector level={5} delay={nextLineDelay()}/>
+                  <div className="org-branch-grid org-branch-grid--five" data-level={6}
+                    style={{ gridTemplateColumns: `repeat(${membersAt(6).length}, minmax(0, 1fr))` }}>
+                    {membersAt(6).map(member => <div className="org-branch-item" key={member.id}>
+                      <OrgConnector level={6} delay={nextLineDelay()}/>
+                      {renderNode(member)}
+                    </div>)}
+                  </div>
+                </>}
+                {membersAt(7).length > 0 && <>
+                  <OrgConnector level={6} delay={nextLineDelay()} className="org-connector--branch-gap"/>
+                  {centerRow(7)}
+                </>}
+                {membersAt(8).length > 0 && <>
+                  <OrgConnector level={7} delay={nextLineDelay()} className="org-connector--branch-gap"/>
+                  <div className="org-branch-grid org-branch-grid--seven" data-level={8}
+                    style={{ gridTemplateColumns: `repeat(${membersAt(8).length}, minmax(0, 1fr))` }}>
+                    {membersAt(8).map(member => <div className="org-branch-item" key={member.id}>
+                      <OrgConnector level={8} delay={nextLineDelay()}/>
+                      {renderNode(member)}
+                    </div>)}
+                  </div>
+                </>}
+                {membersAt(9).length > 0 && <>
+                  <OrgConnector level={8} delay={nextLineDelay()}/>
+                  <div className="org-row org-row--guard" data-level={9}>
+                    {membersAt(9).map((member, index) => renderNode(member, index === 0 ? 'org-node--aside' : ''))}
+                    {membersAt(9).length > 1 && <OrgConnector level={9} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>}
+                  </div>
+                </>}
+                {membersAt(10).length > 0 && <>
+                  <OrgConnector level={9} delay={nextLineDelay()}/>
+                  {centerRow(10)}
+                </>}
               </div>
-            </div>
-            <OrgConnector level={8} delay={nextLineDelay()}/>
-            <div className="org-row org-row--guard" data-level={9}
-              style={{ animationDelay: `${nextLineDelay()}ms` }}>
-              <OrgConnector level={9} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>
-              <OrgNode title="Penjaga" level={9} delay={nextNodeDelay()} className="org-node--aside"/>
-            </div>
-            <OrgConnector level={9} delay={nextLineDelay()}/>
-            <OrgNode title="Siswa" level={10} delay={nextNodeDelay()} className="org-node--center"/>
-          </div>
-        </div>
-      </section>
+            </div>}
+        </section>
+      </div>
     </div>
-  </div>
+  }}</Data>
 }
 function Berita(){const [q,set]=useSearchParams();const search=q.get('q')||'';const page=Math.max(1,Number(q.get('page'))||1);return <><h1>Berita madrasah</h1><label>Cari berita<input type="search" value={search} placeholder="Masukkan kata kunci" onChange={e=>set({q:e.target.value,page:'1'},{replace:true})}/></label><Data<News> path={'berita/?page='+page+'&search='+encodeURIComponent(search)}>{r=><><Cards items={r.results} kind="berita"/><div className="pager">{r.previous&&<button onClick={()=>set({q:search,page:String(page-1)})}>← Sebelumnya</button>} Halaman {page} {r.next&&<button onClick={()=>set({q:search,page:String(page+1)})}>Berikutnya →</button>}</div></>}</Data></>}
 function Detail({kind}:{kind:string}){const {slug}=useParams();return <Data<Item> path={kind+'/'+slug+'/'}>{i=>{
@@ -418,5 +425,5 @@ function Detail({kind}:{kind:string}){const {slug}=useParams();return <Data<Item
     {kind==='berita'&&<aside className="recent-news"><h2>Berita lainnya</h2><Data<News> path="berita/">{r=><div className="recent-news-list">{r.results.filter(x=>x.slug!==slug).slice(0,4).map(x=><Link key={x.id} to={`/berita/${x.slug}`}><img src={x.gambar||x.gambar_sampul||newsPreviewPhoto} alt={x.judul}/><div><small>{date(x.tanggal_terbit)}</small><h3>{x.judul}</h3></div></Link>)}</div>}</Data></aside>}
   </div>
 }}</Data>}
-function Layout(){const path=useLocation().pathname;const title=menu.find(([p])=>p===path)?.[1]||'Halaman madrasah';return <><Meta name={title}/><Header/><main className={path==='/'?'':'wrap inner'}><Routes><Route path="/" element={<Home/>}/><Route path="/profil" element={<Profile/>}/><Route path="/pengurus" element={<Pengurus/>}/><Route path="/layanan" element={<><h1>Program madrasah</h1><Data<Item[]> path="layanan/">{r=><Cards items={r} kind="layanan"/>}</Data></>}/><Route path="/berita" element={<Berita/>}/>{['berita','layanan'].map(k=><Route key={k} path={'/'+k+'/:slug'} element={<Detail kind={k}/>}/>)}<Route path="/agenda" element={<><h1>Agenda madrasah</h1><Heading title="Akan datang"/><Events/><Heading title="Sudah terlaksana"/><Events past/></>}/><Route path="/kontak" element={<Contact/>}/><Route path="*" element={<Missing/>}/></Routes></main><Footer/></>}
+function Layout(){const path=useLocation().pathname;const title=path==='/masuk'?'Masuk pengurus':path==='/kelola'?'Pesan masuk':menu.find(([p])=>p===path)?.[1]||'Halaman madrasah';return <><Meta name={title}/><Header/><main className={path==='/'?'':'wrap inner'}><Routes><Route path="/" element={<Home/>}/><Route path="/profil" element={<Profile/>}/><Route path="/pengurus" element={<Pengurus/>}/><Route path="/layanan" element={<><h1>Program madrasah</h1><Data<Item[]> path="layanan/">{r=><Cards items={r} kind="layanan"/>}</Data></>}/><Route path="/berita" element={<Berita/>}/>{['berita','layanan'].map(k=><Route key={k} path={'/'+k+'/:slug'} element={<Detail kind={k}/>}/>)}<Route path="/agenda" element={<><h1>Agenda madrasah</h1><Heading title="Akan datang"/><Events/><Heading title="Sudah terlaksana"/><Events past/></>}/><Route path="/kontak" element={<Contact/>}/><Route path="/masuk" element={<MasukPengurus/>}/><Route path="/kelola" element={<PesanMasuk/>}/><Route path="*" element={<Missing/>}/></Routes></main><Footer/></>}
 export default function App(){return <BrowserRouter><Layout/></BrowserRouter>}

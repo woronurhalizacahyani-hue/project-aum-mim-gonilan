@@ -1087,6 +1087,12 @@ footer > small {
   width: 270px;
   margin-inline: auto;
 }
+.org-center-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
 .org-row--head {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

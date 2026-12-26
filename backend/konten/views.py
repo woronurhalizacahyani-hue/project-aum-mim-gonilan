@@ -2,9 +2,10 @@ from django.utils import timezone
 from rest_framework import filters, generics, mixins, serializers, viewsets
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
+from rest_framework.views import APIView
 from . import models as m
 from . import serializers as s
 
@@ -18,7 +19,7 @@ class Profil(generics.RetrieveAPIView):
 
 
 class Pengurus(viewsets.ReadOnlyModelViewSet):
-    queryset = m.Pengurus.objects.order_by("urutan", "pk")
+    queryset = m.Pengurus.objects.order_by("tingkat", "urutan", "pk")
     serializer_class = s.PengurusSerializer
 
 
@@ -73,6 +74,14 @@ class Masuk(ObtainAuthToken):
         if not serializer.validated_data["user"].is_staff:
             return Response({"detail": "Akun memerlukan akses pengurus."}, status=403)
         return super().post(request, *args, **kwargs)
+
+
+class Keluar(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        request.user.auth_token.delete()
+        return Response(status=204)
 
 
 class KelolaBerita(viewsets.ModelViewSet):

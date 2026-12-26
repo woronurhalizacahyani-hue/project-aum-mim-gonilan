@@ -1,13 +1,16 @@
 from datetime import timedelta
 
+from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib import admin as django_admin
+from django.contrib.auth.models import Permission
 from django.core.cache import cache
 from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from .models import Berita, Pesan, Profil
+from .models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan
 
 
 class MadrasahTests(APITestCase):
@@ -22,6 +25,17 @@ class MadrasahTests(APITestCase):
         for resource in ["profil", "pengurus", "layanan", "agenda", "berita", "tautan"]:
             with self.subTest(resource=resource):
                 self.assertEqual(self.client.get(f"/api/{resource}/").status_code, 200)
+
+    def test_public_pengurus_uses_seeded_level_order(self):
+        response = self.client.get("/api/pengurus/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 24)
+        self.assertEqual(
+            [(item["tingkat"], item["urutan"]) for item in response.data],
+            sorted((item["tingkat"], item["urutan"]) for item in response.data),
+        )
+        self.assertTrue(response.data[0]["rincian"] == "")
 
     def test_profile_includes_graduation_goals(self):
         profile = Profil.objects.get(pk=1)
@@ -56,6 +70,394 @@ class MadrasahTests(APITestCase):
 
     def test_staff_login_required(self):
         self.assertEqual(self.client.get("/api/kelola/berita/").status_code, 401)
+
+    def test_admin_index_shows_navigation_sidebar(self):
+        user = get_user_model().objects.create_user(
+            username="admin-nav",
+            password="test-password",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.client.force_login(user)
+
+        response = self.client.get("/admin/")
+
+        self.assertContains(response, 'id="nav-sidebar"')
+        self.assertContains(response, 'src="/static/konten/logo-kecil.png"')
+        self.assertContains(response, 'alt="Logo MIM Gonilan"')
+        self.assertContains(response, "/static/konten/admin.css?v=27")
+        self.assertContains(response, "Administrasi MIM Gonilan")
+        self.assertContains(response, 'id="dashboard-summary-title">Ringkasan Konten</h2>')
+        self.assertContains(response, f'data-summary-value="{Berita.objects.count()}"')
+        self.assertContains(response, f'data-summary-value="{Pesan.objects.filter(sudah_dibaca=False).count()}"')
+        self.assertContains(response, 'href="/admin/konten/berita/"')
+        self.assertLess(
+            response.content.index(b">Konten</a>"),
+            response.content.index(b">Akun Pengelola</a>"),
+        )
+        self.assertNotContains(response, 'id="content-main" class="app-list"')
+
+    def test_admin_content_labels_are_not_pluralized_with_s(self):
+        user = get_user_model().objects.create_user(
+            username="admin-labels",
+            password="test-password",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.client.force_login(user)
+
+        response = self.client.get("/admin/")
+
+        for label in ["Agenda", "Berita", "Layanan", "Pengurus", "Pesan", "Profil"]:
+            with self.subTest(label=label):
+                self.assertContains(response, f">{label}<")
+                self.assertNotContains(response, f">{label}s<")
+        self.assertNotIn(Tautan, django_admin.site._registry)
+        self.assertNotContains(response, 'href="/admin/konten/tautan/"')
+
+    def test_admin_configuration_matches_content_requirements(self):
+        berita_admin = django_admin.site._registry[Berita]
+        layanan_admin = django_admin.site._registry[Layanan]
+        profil_admin = django_admin.site._registry[Profil]
+        pengurus_admin = django_admin.site._registry[Pengurus]
+        agenda_admin = django_admin.site._registry[Agenda]
+        pesan_admin = django_admin.site._registry[Pesan]
+
+        self.assertFalse(berita_admin.date_hierarchy)
+        self.assertEqual(berita_admin.list_filter, [])
+        self.assertIn("edit_link", berita_admin.list_display)
+        self.assertEqual(berita_admin.prepopulated_fields, {"slug": ["judul"]})
+        self.assertIn("edit_link", layanan_admin.list_display)
+        self.assertEqual(layanan_admin.prepopulated_fields, {"slug": ["nama"]})
+        self.assertEqual(pengurus_admin.ordering, ["tingkat", "urutan", "pk"])
+        self.assertIn("rincian_admin", pengurus_admin.list_display)
+        self.assertEqual(pengurus_admin.list_display_links, ["jabatan"])
+        self.assertIn("edit_link", pengurus_admin.list_display)
+        wali_kelas = Pengurus.objects.get(jabatan="Wali Kelas")
+        kelas_satu = Pengurus.objects.get(jabatan="Kelas I")
+        self.assertIsNone(pengurus_admin.nama_admin(wali_kelas))
+        self.assertIn("admin-action-pill", pengurus_admin.edit_link(wali_kelas))
+        self.assertIsNone(pengurus_admin.nama_admin(kelas_satu))
+        self.assertIn("admin-action-pill", pengurus_admin.edit_link(kelas_satu))
+        self.assertEqual(pengurus_admin.list_filter, [])
+        self.assertIsNone(pengurus_admin.actions)
+        self.assertIn("edit_link", agenda_admin.list_display)
+        self.assertEqual(agenda_admin.list_display_links, ["nama"])
+        self.assertIsNone(agenda_admin.actions)
+        self.assertFalse(agenda_admin.date_hierarchy)
+        self.assertEqual(profil_admin.list_display, ["nama", "alamat", "email", "edit_link"])
+        for model in [Profil, Berita, Layanan, Pengurus, Agenda]:
+            content_admin = django_admin.site._registry[model]
+            with self.subTest(model=model.__name__):
+                self.assertIn("edit_link", content_admin.list_display)
+                if model is not Profil:
+                    self.assertIsNone(content_admin.actions)
+        self.assertIsNone(pesan_admin.actions)
+        for model in [Profil, Berita, Layanan, Pengurus, Agenda]:
+            admin_form = django_admin.site._registry[model].form()
+            short_field = "judul" if model is Berita else "jabatan" if model is Pengurus else "nama"
+            self.assertIsInstance(admin_form.fields[short_field].widget, forms.TextInput)
+        self.assertNotIn("foto", pengurus_admin.form().fields)
+        self.assertEqual(django_admin.site._registry[Berita].form().fields["ringkasan"].widget.attrs["rows"], 3)
+        self.assertEqual(django_admin.site._registry[Berita].form().fields["isi"].widget.attrs["rows"], 8)
+        self.assertEqual(django_admin.site._registry[Layanan].form().fields["deskripsi"].widget.attrs["rows"], 8)
+        self.assertEqual(django_admin.site._registry[Agenda].form().fields["keterangan"].widget.attrs["rows"], 4)
+        self.assertEqual(pengurus_admin.form().fields["rincian"].widget.attrs["rows"], 5)
+        self.assertIn("kolom terpisah", pengurus_admin.form().fields["rincian"].help_text)
+        guru_mapel_form = pengurus_admin.form(instance=Pengurus.objects.get(jabatan="Guru Mapel"))
+        self.assertEqual(guru_mapel_form.fields["rincian"].label, "Nama guru mata pelajaran")
+        self.assertIn("satu nama guru", guru_mapel_form.fields["rincian"].help_text)
+        self.assertFalse(pesan_admin.has_add_permission(None))
+        self.assertFalse(pesan_admin.has_change_permission(None))
+        self.assertFalse(pesan_admin.has_delete_permission(None))
+        self.assertIn("status_baca", pesan_admin.list_display)
+        self.assertEqual(
+            pesan_admin.readonly_fields,
+            [field.name for field in Pesan._meta.fields],
+        )
+        self.assertEqual(pesan_admin.list_display_links, ["subjek"])
+
+        for model in [Profil, Berita, Layanan, Pengurus, Agenda]:
+            with self.subTest(model=model.__name__):
+                self.assertTrue(any(
+                    "konten/admin-edit-toggle.js" in str(script)
+                    for script in django_admin.site._registry[model].media._js
+                ))
+
+    def test_agenda_changelist_uses_pengurus_style_edit_actions(self):
+        user = get_user_model().objects.create_user(
+            username="agenda-editor",
+            password="test-password",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.client.force_login(user)
+        agenda = Agenda.objects.create(
+            nama="Agenda uji",
+            waktu_mulai=timezone.now(),
+            tempat="Aula",
+        )
+
+        response = self.client.get("/admin/konten/agenda/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Waktu mulai")
+        self.assertContains(response, "Tempat")
+        self.assertContains(response, "<span>Aksi</span>")
+        self.assertContains(response, f'href="/admin/konten/agenda/{agenda.pk}/change/"')
+        self.assertContains(response, 'class="admin-action-pill"')
+        self.assertContains(response, ">Ubah</a>")
+        self.assertContains(response, 'class="admin-year-filter"')
+        self.assertNotContains(response, 'class="action-checkbox"')
+
+    def test_content_changelists_share_the_simple_list_layout(self):
+        user = get_user_model().objects.create_user(
+            username="content-list-editor",
+            password="test-password",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.client.force_login(user)
+
+        for model in [Profil, Berita, Layanan, Pengurus, Agenda, Pesan]:
+            with self.subTest(model=model.__name__):
+                response = self.client.get(f"/admin/konten/{model._meta.model_name}/")
+                self.assertEqual(response.status_code, 200)
+                expected_hierarchy = {
+                    Berita: "tanggal_terbit",
+                    Agenda: "waktu_mulai",
+                }.get(model)
+                self.assertEqual(
+                    django_admin.site._registry[model].date_hierarchy,
+                    expected_hierarchy,
+                )
+                if model in {Berita, Agenda}:
+                    self.assertContains(response, 'class="admin-year-filter"')
+                self.assertNotContains(response, 'id="changelist-filter"')
+                if model is not Profil:
+                    self.assertNotContains(response, 'class="action-checkbox"')
+
+    def test_profile_can_be_edited_without_an_add_button(self):
+        user = get_user_model().objects.create_user(
+            username="profile-editor",
+            password="test-password",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.client.force_login(user)
+
+        response = self.client.get("/admin/konten/profil/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<span>Aksi</span>")
+        self.assertContains(response, 'class="admin-action-pill"')
+        self.assertContains(response, ">Ubah</a>")
+        self.assertNotContains(response, 'href="/admin/konten/profil/add/"')
+
+    def test_pesan_is_viewable_but_not_editable_in_admin(self):
+        user = get_user_model().objects.create_user(
+            username="message-viewer",
+            password="test-password",
+            is_staff=True,
+        )
+        user.user_permissions.set(Permission.objects.filter(
+            content_type__app_label="konten",
+            codename="view_pesan",
+        ))
+        self.client.force_login(user)
+        message = Pesan.objects.create(
+            nama="Pengirim uji",
+            email="pengirim@example.org",
+            subjek="Subjek uji",
+            pesan="Isi pesan uji yang hanya boleh dilihat.",
+        )
+        Pesan.objects.create(
+            nama="Pengirim terbaca",
+            email="terbaca@example.org",
+            subjek="Subjek terbaca",
+            pesan="Pesan yang sudah dibaca.",
+            sudah_dibaca=True,
+        )
+        change_url = f"/admin/konten/pesan/{message.pk}/change/"
+
+        changelist = self.client.get("/admin/konten/pesan/")
+        detail = self.client.get(change_url)
+
+        self.assertEqual(changelist.status_code, 200)
+        self.assertContains(changelist, f'href="{change_url}"')
+        self.assertContains(changelist, "Belum dibaca")
+        self.assertContains(changelist, "Sudah dibaca")
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, "Isi pesan uji yang hanya boleh dilihat.")
+        self.assertNotContains(detail, 'name="_save"')
+
+    def test_staff_with_pengurus_permissions_can_add_and_change(self):
+        user = get_user_model().objects.create_user(
+            username="pengurus-editor",
+            password="test-password",
+            is_staff=True,
+        )
+        user.user_permissions.set(Permission.objects.filter(
+            content_type__app_label="konten",
+            codename__in=["view_pengurus", "add_pengurus", "change_pengurus"],
+        ))
+        self.client.force_login(user)
+
+        changelist = self.client.get("/admin/konten/pengurus/")
+        self.assertEqual(changelist.status_code, 200)
+        self.assertContains(changelist, "/static/konten/pengurus-admin.js")
+        self.assertContains(changelist, 'class="admin-action-pill"')
+        self.assertContains(changelist, ">Ubah</a>")
+        self.assertContains(changelist, "Komite Madrasah")
+        add_form = self.client.get("/admin/konten/pengurus/add/")
+        self.assertEqual(add_form.status_code, 200)
+        self.assertContains(add_form, "/static/konten/pengurus-admin.js")
+        self.assertContains(add_form, "/static/konten/admin-edit-toggle.js?v=3")
+        add_response = self.client.post("/admin/konten/pengurus/add/", {
+            "tingkat": "6",
+            "nama": "Nama Uji",
+            "jabatan": "Koordinator Uji",
+            "periode": "2026",
+            "rincian": "",
+            "urutan": "9",
+            "_save": "Simpan",
+        })
+        self.assertEqual(add_response.status_code, 302)
+        member = Pengurus.objects.get(jabatan="Koordinator Uji")
+        self.assertEqual(member.nama, "Nama Uji")
+
+        change_response = self.client.post(
+            f"/admin/konten/pengurus/{member.pk}/change/",
+            {
+                "tingkat": "6",
+                "nama": "Nama Diperbarui",
+                "jabatan": "Koordinator Uji",
+                "periode": "2026",
+                "rincian": "",
+                "urutan": "9",
+                "_save": "Simpan",
+            },
+        )
+        self.assertEqual(change_response.status_code, 302)
+        member.refresh_from_db()
+        self.assertEqual(member.nama, "Nama Diperbarui")
+
+    def test_class_wali_form_only_edits_roster(self):
+        user = get_user_model().objects.create_user(
+            username="wali-kelas-editor",
+            password="test-password",
+            is_staff=True,
+        )
+        user.user_permissions.set(Permission.objects.filter(
+            content_type__app_label="konten",
+            codename__in=["view_pengurus", "change_pengurus"],
+        ))
+        self.client.force_login(user)
+        class_entry = Pengurus.objects.get(jabatan="Kelas I")
+        change_url = f"/admin/konten/pengurus/{class_entry.pk}/change/"
+
+        response = self.client.get(change_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "/static/konten/admin-edit-toggle.js")
+        self.assertContains(response, "Wali kelas per rombel")
+        self.assertContains(response, "Rombel dan nama wali kelas")
+        self.assertNotContains(response, 'for="id_jabatan"')
+        self.assertNotContains(response, 'for="id_nama"')
+        self.assertNotContains(response, "opsional")
+
+        response = self.client.post(change_url, {
+            "rincian": "I A | Guru Baru\nI B | Guru Lama\nI C | Guru Lain",
+            "_save": "Simpan",
+        })
+
+        self.assertEqual(response.status_code, 302)
+        class_entry.refresh_from_db()
+        self.assertEqual(class_entry.jabatan, "Kelas I")
+        self.assertEqual(class_entry.nama, "")
+        self.assertEqual(class_entry.rincian, "I A | Guru Baru\nI B | Guru Lama\nI C | Guru Lain")
+
+    def test_subject_teacher_form_only_edits_teacher_list(self):
+        user = get_user_model().objects.create_user(
+            username="mapel-editor",
+            password="test-password",
+            is_staff=True,
+        )
+        user.user_permissions.set(Permission.objects.filter(
+            content_type__app_label="konten",
+            codename__in=["view_pengurus", "change_pengurus"],
+        ))
+        self.client.force_login(user)
+        subject_teachers = Pengurus.objects.get(jabatan="Guru Mapel")
+        change_url = f"/admin/konten/pengurus/{subject_teachers.pk}/change/"
+
+        response = self.client.get(change_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Guru mata pelajaran")
+        self.assertContains(response, "Nama guru mata pelajaran")
+        self.assertNotContains(response, 'for="id_jabatan"')
+        self.assertNotContains(response, 'for="id_nama"')
+        self.assertContains(response, "Nama guru mata pelajaran")
+
+        response = self.client.post(change_url, {
+            "rincian": "Guru Baru\nGuru Kedua",
+            "_save": "Simpan",
+        })
+
+        self.assertEqual(response.status_code, 302)
+        subject_teachers.refresh_from_db()
+        self.assertEqual(subject_teachers.jabatan, "Guru Mapel")
+        self.assertEqual(subject_teachers.nama, "")
+        self.assertEqual(subject_teachers.rincian, "Guru Baru\nGuru Kedua")
+
+    def test_staff_can_list_and_mark_messages_read(self):
+        user = get_user_model().objects.create_user(
+            username="message-manager",
+            password="test-password",
+            is_staff=True,
+        )
+        token = Token.objects.create(user=user)
+        message = Pesan.objects.create(
+            nama="Pengirim",
+            email="pengirim@example.org",
+            subjek="Pertanyaan",
+            pesan="Mohon informasi lebih lanjut.",
+        )
+
+        self.assertEqual(self.client.get("/api/kelola/pesan/").status_code, 401)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        response = self.client.get("/api/kelola/pesan/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertFalse(response.data[0]["sudah_dibaca"])
+
+        response = self.client.patch(
+            f"/api/kelola/pesan/{message.pk}/",
+            {"sudah_dibaca": True},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        message.refresh_from_db()
+        self.assertTrue(message.sudah_dibaca)
+
+    def test_staff_can_logout_and_revoke_token(self):
+        user = get_user_model().objects.create_user(
+            username="message-logout",
+            password="test-password",
+            is_staff=True,
+        )
+        token = Token.objects.create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        response = self.client.post("/api/auth/logout/")
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Token.objects.filter(user=user).exists())
+        self.assertEqual(self.client.get("/api/kelola/pesan/").status_code, 401)
 
     def test_staff_permissions(self):
         for staff, status in [(False, 403), (True, 201)]:

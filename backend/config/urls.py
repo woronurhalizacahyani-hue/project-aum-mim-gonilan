@@ -21,6 +21,7 @@ urlpatterns = [
     path("api/profil/", views.Profil.as_view()),
     path("api/pesan/", views.Pesan.as_view()),
     path("api/auth/token/", views.Masuk.as_view()),
+    path("api/auth/logout/", views.Keluar.as_view()),
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
