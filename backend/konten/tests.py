@@ -1,4 +1,5 @@
 from datetime import timedelta
+from tempfile import TemporaryDirectory
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -6,6 +7,7 @@ from django.contrib import admin as django_admin
 from django.contrib.auth.models import Permission
 from django.core.cache import cache
 from django.core.management import call_command
+from django.test import override_settings
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
@@ -49,6 +51,29 @@ class MadrasahTests(APITestCase):
         self.assertIn("Juz 30", goals[1])
         self.assertIn("Juz \u2018Amma", goals[1])
         self.assertNotIn("\u00e2\u20ac", goals[1])
+
+    def test_seed_restores_missing_images_and_news_previews(self):
+        storages = {
+            "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+        }
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root, STORAGES=storages):
+            call_command("seed_data", verbosity=0)
+
+            article = Berita.objects.get(slug="kegiatan-kampanye-rangers-bumi-dalam-meningkatkan-kesadaran-siswa-mi-muhammadiyah-gonilan-tentang-pentingnya-memilah-sampah")
+            program = Layanan.objects.get(slug="percepatan-mahir-membaca-al-quran-dengan-metode-al-husna")
+            for image in [
+                article.gambar_sampul,
+                article.gambar_kartu,
+                article.gambar_artikel,
+                program.gambar,
+            ]:
+                self.assertTrue(image.storage.exists(image.name))
+
+            article.gambar_kartu.storage.delete(article.gambar_kartu.name)
+            call_command("seed_data", verbosity=0)
+            article.refresh_from_db()
+            self.assertTrue(article.gambar_kartu.storage.exists(article.gambar_kartu.name))
 
     def test_hidden_news(self):
         today = timezone.localdate()

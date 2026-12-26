@@ -5,6 +5,7 @@ from django.apps import apps
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from konten import models
+from konten.news_images import prepare_news_images
 
 
 class Command(BaseCommand):
@@ -29,11 +30,17 @@ class Command(BaseCommand):
                 instance, _ = model.objects.get_or_create(**lookup, defaults=row)
                 if image_name:
                     field = "gambar_sampul" if name == "Berita" else "gambar"
-                    if not getattr(instance, field):
+                    image = getattr(instance, field)
+                    if not image or not image.storage.exists(image.name):
                         source = Path(models.__file__).parent / "seed_assets" / image_name
                         with source.open("rb") as stream:
                             setattr(instance, field, File(stream, name=image_name))
                             instance.save(update_fields=[field])
+                    elif name == "Berita":
+                        previews = [instance.gambar_kartu, instance.gambar_artikel]
+                        if any(not preview or not preview.storage.exists(preview.name) for preview in previews):
+                            prepare_news_images(instance)
+                            instance.save(update_fields=["gambar_kartu", "gambar_artikel"])
                 if name == "Berita":
                     changed = []
                     for field, value in row.items():
