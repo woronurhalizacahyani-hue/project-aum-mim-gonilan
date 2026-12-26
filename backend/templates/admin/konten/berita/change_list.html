@@ -1,0 +1,10 @@
+{% extends "admin/change_list.html" %}
+
+{% block search %}
+<div class="admin-search-year-toolbar">
+  {{ block.super }}
+  <form class="admin-year-filter" method="get">
+    {% include "admin/konten/year_filter.html" %}
+  </form>
+</div>
+{% endblock %}

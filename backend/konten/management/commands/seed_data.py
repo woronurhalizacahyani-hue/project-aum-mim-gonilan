@@ -16,7 +16,12 @@ class Command(BaseCommand):
             model = apps.get_model("konten", name)
             for row in rows:
                 key = "judul" if name == "Berita" else "nama"
-                lookup = {"pk": 1} if name == "Profil" else {key: row[key]}
+                if name == "Profil":
+                    lookup = {"pk": 1}
+                elif name == "Pengurus":
+                    lookup = {"jabatan": row["jabatan"], "periode": row["periode"]}
+                else:
+                    lookup = {key: row[key]}
                 instance, _ = model.objects.get_or_create(**lookup, defaults=row)
                 if name == "Profil" and row.get("tujuan") and (
                     not instance.tujuan or "\u00e2\u20ac" in instance.tujuan

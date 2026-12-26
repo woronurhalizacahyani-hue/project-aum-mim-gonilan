@@ -12,7 +12,21 @@
 {% endif %}
 {% endblock %}
 
+{% block userlinks %}
+{% if site_url %}<a href="{{ site_url }}">{% translate 'Lihat situs' %}</a>{% endif %}
+{% if user.is_active and user.is_staff %}
+  {% url 'django-admindocs-docroot' as docsroot %}
+  {% if docsroot %} / <a href="{{ docsroot }}">{% translate 'Dokumentasi' %}</a>{% endif %}
+{% endif %}
+{% include "admin/color_theme_toggle.html" %}
+{% endblock %}
+
 {% block extrastyle %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'konten/admin.css' %}">
+<link rel="stylesheet" href="{% static 'konten/admin.css' %}?v=27">
+{% endblock %}
+
+{% block extrabody %}
+{{ block.super }}
+<script src="{% static 'konten/admin-search-clear.js' %}?v=1" {% csp_nonce_attr %}></script>
 {% endblock %}

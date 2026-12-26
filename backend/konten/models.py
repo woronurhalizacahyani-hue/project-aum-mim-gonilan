@@ -4,6 +4,9 @@ from django.utils.text import slugify
 
 
 class Profil(models.Model):
+    class Meta:
+        verbose_name_plural = "Profil"
+
     nama = models.TextField()
     nama_singkat = models.TextField(blank=True)
     jenis = models.TextField(blank=True)
@@ -35,17 +38,42 @@ class Profil(models.Model):
 
 
 class Pengurus(models.Model):
-    nama = models.TextField()
+    class Meta:
+        verbose_name_plural = "Pengurus"
+
+    tingkat = models.PositiveSmallIntegerField(
+        choices=[
+            (1, "1 - Komite dan kepala madrasah"),
+            (2, "2 - Bendahara dan operator"),
+            (3, "3 - Wakil dan pengembang mutu"),
+            (4, "4 - Wakil kepala"),
+            (5, "5 - Koordinator"),
+            (6, "6 - Koordinator bidang"),
+            (7, "7 - Wali kelas"),
+            (8, "8 - Kelas dan guru mata pelajaran"),
+            (9, "9 - Penjaga"),
+            (10, "10 - Siswa"),
+        ],
+        default=1,
+    )
+    nama = models.TextField(blank=True)
     jabatan = models.TextField(blank=True)
     periode = models.TextField(blank=True)
     foto = models.ImageField(upload_to='konten/', blank=True)
+    rincian = models.TextField(
+        blank=True,
+        help_text="Opsional. Untuk daftar kelas/guru, satu baris per item dengan format Label | Nama.",
+    )
     urutan = models.PositiveIntegerField(default=0)
 
     def __str__(self):
-        return self.nama
+        return self.nama or self.jabatan
 
 
 class Layanan(models.Model):
+    class Meta:
+        verbose_name_plural = "Layanan"
+
     nama = models.TextField()
     slug = models.SlugField(max_length=255, unique=True, blank=True)
     ringkasan = models.TextField(blank=True)
@@ -73,6 +101,9 @@ class BeritaQuerySet(models.QuerySet):
 
 
 class Berita(models.Model):
+    class Meta:
+        verbose_name_plural = "Berita"
+
     objects = BeritaQuerySet.as_manager()
     judul = models.TextField()
     slug = models.SlugField(max_length=255, unique=True, blank=True)
@@ -97,6 +128,9 @@ class Berita(models.Model):
 
 
 class Agenda(models.Model):
+    class Meta:
+        verbose_name_plural = "Agenda"
+
     nama = models.TextField()
     waktu_mulai = models.DateTimeField()
     tempat = models.TextField(blank=True)
@@ -107,6 +141,9 @@ class Agenda(models.Model):
 
 
 class Pesan(models.Model):
+    class Meta:
+        verbose_name_plural = "Pesan"
+
     nama = models.TextField()
     email = models.EmailField()
     subjek = models.TextField()
@@ -119,6 +156,9 @@ class Pesan(models.Model):
 
 
 class Tautan(models.Model):
+    class Meta:
+        verbose_name_plural = "Tautan"
+
     nama = models.TextField()
     url = models.URLField(max_length=500)
     urutan = models.PositiveIntegerField(default=0)

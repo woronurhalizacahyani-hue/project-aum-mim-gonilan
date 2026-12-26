@@ -1,0 +1,13 @@
+{% load i18n static dashboard %}
+<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="{% translate 'Toggle navigation' %}"></button>
+<nav class="sticky" id="nav-sidebar" aria-label="{% translate 'Sidebar' %}">
+  <a class="admin-sidebar-brand" href="{% url 'admin:index' %}" aria-label="MIM Gonilan">
+    <img src="{% static 'konten/logo-kecil.png' %}" alt="Logo MIM Gonilan">
+    <span>Administrasi MIM Gonilan</span>
+  </a>
+  <input type="search" id="nav-filter"
+         placeholder="Cari menu admin..."
+         aria-label="Cari menu admin">
+  {% order_sidebar_apps available_apps as sidebar_apps %}
+  {% include 'admin/sidebar_app_list.html' with app_list=sidebar_apps show_changelinks=False %}
+</nav>

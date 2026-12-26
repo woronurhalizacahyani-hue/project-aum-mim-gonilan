@@ -24,6 +24,32 @@
       "angka_3_nilai": "16"
     }
   ],
+  "Pengurus": [
+    {"nama": "", "jabatan": "Komite Madrasah", "periode": "2026", "tingkat": 1, "urutan": 0},
+    {"nama": "Muslih Hamidi, S.H., M.H.", "jabatan": "Kepala Madrasah", "periode": "2026", "tingkat": 1, "urutan": 1},
+    {"nama": "Sundari", "jabatan": "Bendahara Madrasah", "periode": "2026", "tingkat": 2, "urutan": 0},
+    {"nama": "Ahmad Shofiuzzuhri, M.E.", "jabatan": "Operator Madrasah", "periode": "2026", "tingkat": 2, "urutan": 1},
+    {"nama": "", "jabatan": "Wakil Kepala Madrasah", "periode": "2026", "tingkat": 3, "urutan": 0},
+    {"nama": "Iswan Tuti, S.Pd., M.Pd.", "jabatan": "Pengembang Mutu Madrasah", "periode": "2026", "tingkat": 3, "urutan": 1},
+    {"nama": "Zizin Nurwaningsih, S.Pd.I.", "jabatan": "Waka Kurikulum", "periode": "2026", "tingkat": 4, "urutan": 0},
+    {"nama": "Danang Muhtar Safi’i, M.Pd.", "jabatan": "Waka Kesiswaan", "periode": "2026", "tingkat": 4, "urutan": 1},
+    {"nama": "", "jabatan": "Koordinator", "periode": "2026", "tingkat": 5, "urutan": 0},
+    {"nama": "Afad Hajar Parwoto, S.Kom.I.", "jabatan": "Qur’an, Al-Islam, Kemuhammadiyahan", "periode": "2026", "tingkat": 6, "urutan": 0},
+    {"nama": "Natalia Ernawati, S.Pd.", "jabatan": "Ekstrakurikuler dan Lomba", "periode": "2026", "tingkat": 6, "urutan": 1},
+    {"nama": "Gunanto Hari Sayoko, S.Pd.", "jabatan": "Sarana dan Prasarana (Sarpras)", "periode": "2026", "tingkat": 6, "urutan": 2},
+    {"nama": "Mar’atun Mustaghfiroh, S.Pd.", "jabatan": "Perpustakaan", "periode": "2026", "tingkat": 6, "urutan": 3},
+    {"nama": "Kiki Amalia Istiqomah, S.Pd.", "jabatan": "Medsos dan Humas", "periode": "2026", "tingkat": 6, "urutan": 4},
+    {"nama": "", "jabatan": "Wali Kelas", "periode": "2026", "tingkat": 7, "urutan": 0},
+    {"nama": "", "jabatan": "Kelas I", "periode": "2026", "tingkat": 8, "urutan": 0, "rincian": "I A | Nuf Fadlilah, S.Th.I.\nI B | Nopvi Suryanti, S. Pd.\nI C"},
+    {"nama": "", "jabatan": "Kelas II", "periode": "2026", "tingkat": 8, "urutan": 1, "rincian": "II A | Aruma Puji Astutik, S. Pd.\nII B | Asri Purwaningrum, S. Pd.I.\nII C | Auda Silmia, S.Pd."},
+    {"nama": "", "jabatan": "Kelas III", "periode": "2026", "tingkat": 8, "urutan": 2, "rincian": "III A | Mufidatul Azizah, M.Pd.\nIII B | Safa Salwa Salsabila, S.Pd.\nIII C | Kiki Amelia Istiqomah, S. Pd."},
+    {"nama": "", "jabatan": "Kelas IV", "periode": "2026", "tingkat": 8, "urutan": 3, "rincian": "IV A | Fadia Maratush Sholihah, S. Pd.\nIV B | Mar’atun Mustaghfiroh, S.Pd.\nIV C | Zizin Nurwaningsih, S.Pd.I."},
+    {"nama": "", "jabatan": "Kelas V", "periode": "2026", "tingkat": 8, "urutan": 4, "rincian": "V A | Afad Hajar Parwoto, S. Kom.I.\nV B | Ihsanudin, S.Pd.I.\nV C | Chotijah Astri Suwarsih, S.Pd."},
+    {"nama": "", "jabatan": "Kelas VI", "periode": "2026", "tingkat": 8, "urutan": 5, "rincian": "VI A | Anyta Nur Khoiriyah, S.Pd.\nVI B | Natalia Ernawati, S.Pd.\nVI C"},
+    {"nama": "", "jabatan": "Guru Mapel", "periode": "2026", "tingkat": 8, "urutan": 6, "rincian": "Istianah, S. Ag.\nSri Lestari, S.Pd.\nIsnaini Qoiriyah, S.Pd."},
+    {"nama": "", "jabatan": "Penjaga", "periode": "2026", "tingkat": 9, "urutan": 0},
+    {"nama": "", "jabatan": "Siswa", "periode": "2026", "tingkat": 10, "urutan": 0}
+  ],
   "Layanan": [
     {
       "nama": "Percepatan Mahir Membaca Al-Qur'an dengan Metode Al-Husna",

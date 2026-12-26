@@ -1,0 +1,98 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static admin_filters log dashboard %}
+
+{% block extrastyle %}<link rel="stylesheet" href="{% static 'admin/css/dashboard.css' %}" {% csp_nonce_attr %}>{{ block.super }}{% endblock %}
+
+{% block coltype %}colM{% endblock %}
+
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+
+{% block nav-breadcrumbs %}{% endblock %}
+
+{% block nav-sidebar %}{{ block.super }}{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% dashboard_summary as summary %}
+  <section class="dashboard-summary" aria-labelledby="dashboard-summary-title">
+    <div class="dashboard-summary-heading">
+      <div>
+        <span class="dashboard-summary-eyebrow">Area pengelolaan</span>
+        <h2 id="dashboard-summary-title">Ringkasan Konten</h2>
+        <p>Pantau data madrasah dan buka bagian yang ingin dikelola.</p>
+      </div>
+      <span class="dashboard-summary-count">5 bagian</span>
+    </div>
+    <div class="dashboard-summary-grid">
+      <a class="dashboard-summary-card dashboard-summary-card--news" href="{% url 'admin:konten_berita_changelist' %}">
+        <span class="dashboard-summary-card-label">Berita tersimpan</span>
+        <strong data-summary-value="{{ summary.berita }}">{{ summary.berita }}</strong>
+        <span class="dashboard-summary-card-action">Kelola berita <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="dashboard-summary-card dashboard-summary-card--agenda" href="{% url 'admin:konten_agenda_changelist' %}">
+        <span class="dashboard-summary-card-label">Agenda</span>
+        <strong data-summary-value="{{ summary.agenda }}">{{ summary.agenda }}</strong>
+        <span class="dashboard-summary-card-action">Kelola agenda <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="dashboard-summary-card dashboard-summary-card--services" href="{% url 'admin:konten_layanan_changelist' %}">
+        <span class="dashboard-summary-card-label">Layanan</span>
+        <strong data-summary-value="{{ summary.layanan }}">{{ summary.layanan }}</strong>
+        <span class="dashboard-summary-card-action">Kelola layanan <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="dashboard-summary-card dashboard-summary-card--staff" href="{% url 'admin:konten_pengurus_changelist' %}">
+        <span class="dashboard-summary-card-label">Pengurus</span>
+        <strong data-summary-value="{{ summary.pengurus }}">{{ summary.pengurus }}</strong>
+        <span class="dashboard-summary-card-action">Kelola pengurus <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="dashboard-summary-card dashboard-summary-card--messages{% if summary.pesan_belum_dibaca %} dashboard-summary-card--unread{% endif %}" href="{% url 'admin:konten_pesan_changelist' %}">
+        <span class="dashboard-summary-card-label">Pesan belum dibaca</span>
+        <strong data-summary-value="{{ summary.pesan_belum_dibaca }}">{{ summary.pesan_belum_dibaca }}</strong>
+        <span class="dashboard-summary-card-action">Lihat pesan masuk <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+  </section>
+
+  {% get_admin_log 8 as admin_log for_user user %}
+  <section class="dashboard-activity" aria-labelledby="dashboard-activity-title">
+    <div class="dashboard-activity-heading">
+      <div>
+        <span class="dashboard-summary-eyebrow">Riwayat pengelolaan</span>
+        <h2 id="dashboard-activity-title">Aktivitas terbaru</h2>
+        <p>Perubahan terbaru yang kamu lakukan di panel admin.</p>
+      </div>
+      {% if admin_log %}<span class="dashboard-summary-count">{{ admin_log|length }} aktivitas</span>{% endif %}
+    </div>
+
+    {% if admin_log %}
+      <ol class="dashboard-activity-list">
+        {% for entry in admin_log %}
+          <li class="dashboard-activity-item{% if entry.is_addition %} dashboard-activity-item--add{% elif entry.is_deletion %} dashboard-activity-item--delete{% endif %}">
+            <span class="dashboard-activity-marker" aria-hidden="true"></span>
+            <div class="dashboard-activity-body">
+              <div class="dashboard-activity-meta">
+                <span class="dashboard-activity-kind">
+                  {% if entry.is_addition %}Ditambahkan{% elif entry.is_change %}Diubah{% elif entry.is_deletion %}Dihapus{% else %}Aktivitas{% endif %}
+                  {% if entry.content_type %}{{ entry.content_type.name }}{% endif %}
+                </span>
+                <time datetime="{{ entry.action_time|date:'c' }}">{{ entry.action_time|date:"j M Y, H:i" }}</time>
+              </div>
+              <p class="dashboard-activity-object">
+                {% if entry.is_deletion or not entry.get_admin_url %}
+                  {{ entry.object_repr|to_object_display_value }}
+                {% else %}
+                  <a href="{{ entry.get_admin_url }}">{{ entry.object_repr|to_object_display_value }}</a>
+                {% endif %}
+              </p>
+              {% with change_message=entry.get_change_message %}
+                {% if change_message %}<p class="dashboard-activity-detail">{{ change_message }}</p>{% endif %}
+              {% endwith %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="dashboard-activity-empty">Belum ada perubahan yang tercatat. Aktivitas akan muncul setelah kamu mengubah data lewat panel admin.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
