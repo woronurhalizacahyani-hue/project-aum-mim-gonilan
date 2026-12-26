@@ -235,3 +235,10 @@ class PesanAdmin(admin.ModelAdmin):
     @admin.display(description="Status baca")
     def status_baca(self, obj):
         return "Sudah dibaca" if obj.sudah_dibaca else "Belum dibaca"
+
+
+@admin.register(m.Tautan)
+class TautanAdmin(admin.ModelAdmin):
+    list_display = ["nama", "url", "urutan"]
+    search_fields = ["nama", "url"]
+    ordering = ["urutan", "pk"]

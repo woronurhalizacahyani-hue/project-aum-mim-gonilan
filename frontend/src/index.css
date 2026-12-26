@@ -1151,7 +1151,9 @@ footer {
 .foot p, .foot a:not(.brand) { display: block; margin-top: 5px; font-size: var(--text-small); line-height: 1.55; }
 .footer-about .footer-name { margin-left: 15px; }
 .footer-menu a, .footer-links a { width: fit-content; }
-.social-list { display: flex; gap: 9px; margin-top: 10px; }
+.footer-contact-group { display: grid; gap: 20px; }
+.foot > .footer-links { order: 1; }
+.social-list { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 10px; }
 .social-list a {
   display: grid;
   width: 38px;

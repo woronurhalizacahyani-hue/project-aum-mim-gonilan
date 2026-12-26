@@ -68,6 +68,12 @@ class MadrasahTests(APITestCase):
         self.assertIn("email", response.data)
         self.assertIn("pesan", response.data)
 
+    def test_short_contact_message(self):
+        payload = dict(nama="Pengunjung", subjek="Info", pesan="Tanya", email="uji@example.org")
+        response = self.client.post("/api/pesan/", payload)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(set(response.data), {"pesan"})
+
     def test_staff_login_required(self):
         self.assertEqual(self.client.get("/api/kelola/berita/").status_code, 401)
 
@@ -92,8 +98,8 @@ class MadrasahTests(APITestCase):
         self.assertContains(response, f'data-summary-value="{Pesan.objects.filter(sudah_dibaca=False).count()}"')
         self.assertContains(response, 'href="/admin/konten/berita/"')
         self.assertLess(
-            response.content.index(b">Konten</a>"),
-            response.content.index(b">Akun Pengelola</a>"),
+            response.content.index(b">Konten<"),
+            response.content.index(b">Akun Pengelola<"),
         )
         self.assertNotContains(response, 'id="content-main" class="app-list"')
 
@@ -112,8 +118,8 @@ class MadrasahTests(APITestCase):
             with self.subTest(label=label):
                 self.assertContains(response, f">{label}<")
                 self.assertNotContains(response, f">{label}s<")
-        self.assertNotIn(Tautan, django_admin.site._registry)
-        self.assertNotContains(response, 'href="/admin/konten/tautan/"')
+        self.assertIn(Tautan, django_admin.site._registry)
+        self.assertContains(response, 'href="/admin/konten/tautan/"')
 
     def test_admin_configuration_matches_content_requirements(self):
         berita_admin = django_admin.site._registry[Berita]
@@ -123,7 +129,7 @@ class MadrasahTests(APITestCase):
         agenda_admin = django_admin.site._registry[Agenda]
         pesan_admin = django_admin.site._registry[Pesan]
 
-        self.assertFalse(berita_admin.date_hierarchy)
+        self.assertEqual(berita_admin.date_hierarchy, "tanggal_terbit")
         self.assertEqual(berita_admin.list_filter, [])
         self.assertIn("edit_link", berita_admin.list_display)
         self.assertEqual(berita_admin.prepopulated_fields, {"slug": ["judul"]})
@@ -144,7 +150,7 @@ class MadrasahTests(APITestCase):
         self.assertIn("edit_link", agenda_admin.list_display)
         self.assertEqual(agenda_admin.list_display_links, ["nama"])
         self.assertIsNone(agenda_admin.actions)
-        self.assertFalse(agenda_admin.date_hierarchy)
+        self.assertEqual(agenda_admin.date_hierarchy, "waktu_mulai")
         self.assertEqual(profil_admin.list_display, ["nama", "alamat", "email", "edit_link"])
         for model in [Profil, Berita, Layanan, Pengurus, Agenda]:
             content_admin = django_admin.site._registry[model]

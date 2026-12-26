@@ -33,6 +33,12 @@ class AgendaSerializer(serializers.ModelSerializer):
 
 
 class PesanSerializer(serializers.ModelSerializer):
+    def validate_pesan(self, value):
+        if len(value.strip()) < 20:
+            raise serializers.ValidationError("Pesan harus berisi minimal 20 karakter.")
+        return value
+
+
     class Meta:
         model = models.Pesan
         fields = "__all__"

@@ -2,10 +2,11 @@ from django.utils import timezone
 from rest_framework import filters, generics, mixins, serializers, viewsets
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
+from .permissions import PengurusAktif
 from . import models as m
 from . import serializers as s
 
@@ -85,7 +86,7 @@ class Keluar(APIView):
 
 
 class KelolaBerita(viewsets.ModelViewSet):
-    permission_classes = [IsAdminUser]
+    permission_classes = [PengurusAktif]
     queryset = m.Berita.objects.order_by("-tanggal_terbit", "-pk")
     serializer_class = s.BeritaSerializer
 
@@ -99,6 +100,6 @@ class BacaPesan(s.PesanSerializer):
 
 class KelolaPesan(mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     http_method_names = ["get", "patch", "options", "head"]
-    permission_classes = [IsAdminUser]
+    permission_classes = [PengurusAktif]
     queryset = m.Pesan.objects.order_by("-waktu_kirim")
     serializer_class = BacaPesan

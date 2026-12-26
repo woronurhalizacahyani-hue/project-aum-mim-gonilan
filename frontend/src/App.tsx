@@ -67,22 +67,42 @@ function Header(){
   const [open,set]=useState(false)
   return <header><div className="bar"><Link to="/" className="school-brand" aria-label="MIM Gonilan — Beranda"><HeaderLogo/></Link><button className="toggle" aria-expanded={open} onClick={()=>set(!open)}>Menu ☰</button><nav className={open?'open':''}>{menu.map(([p,n])=><NavLink key={p} to={p} end={p==='/'} onClick={()=>set(false)}>{n}</NavLink>)}</nav><ThemeToggle/></div></header>
 }
+const socialIcons: Record<string, string> = {
+  'facebook.com': 'facebook', 'instagram.com': 'instagram',
+  'tiktok.com': 'tiktok', 'youtube.com': 'youtube', 'youtu.be': 'youtube',
+}
+
+function FooterLinks({links}: {links: Item[]}) {
+  const social = []
+  const related = []
+  for (const link of links) {
+    const host = URL.parse(link.url)?.hostname ?? ''
+    const icon = socialIcons[host.split('.').slice(-2).join('.')]
+    if (icon) social.push({link, icon})
+    else related.push(link)
+  }
+  return <>
+    {social.length > 0 && <div><strong>Ikuti Kami</strong><div className="social-list">
+      {social.map(({link, icon}) => <a key={link.id} href={link.url} target="_blank" rel="noreferrer" aria-label={link.nama}>
+        <img src={`/${icon}.svg`} alt=""/>
+      </a>)}
+    </div></div>}
+    {related.length > 0 && <div className="footer-links"><strong>Tautan terkait</strong>
+      {related.map(link => <a key={link.id} href={link.url} target="_blank" rel="noreferrer">{link.nama}</a>)}
+    </div>}
+  </>
+}
 function Footer(){
   return <footer>
     <div className="foot">
       <div className="footer-about"><Brand/><p className="footer-name">Madrasah Ibtidaiyah Muhammadiyah Gonilan</p></div>
-      <div className="footer-social"><strong>Ikuti Kami</strong><div className="social-list">
-        <a href="https://www.facebook.com/p/MI-Muhammadiyah-Gonilan-100004624758142/?locale=id_ID" target="_blank" rel="noreferrer" aria-label="Facebook MI Muhammadiyah Gonilan"><img src="/facebook.svg" alt="Facebook"/></a>
-        <a href="https://www.instagram.com/mim_gokar65/" target="_blank" rel="noreferrer" aria-label="Instagram mim_gokar65"><img src="/instagram.svg" alt="Instagram"/></a>
-        <a href="https://www.tiktok.com/@mim_gokar65" target="_blank" rel="noreferrer" aria-label="TikTok mim_gokar65"><img src="/tiktok.svg" alt="TikTok"/></a>
-        <a href="https://www.youtube.com/@mim_gokar" target="_blank" rel="noreferrer" aria-label="YouTube MIM Gokar"><img src="/youtube.svg" alt="YouTube"/></a>
-      </div></div>
+      <Data<Item[]> path="tautan/">{links => <FooterLinks links={links}/>}</Data>
       <Data<Item> path="profil/">{p =>
-        <><div className="footer-contact"><strong>Kontak Kami</strong><a className="contact-link" href={`tel:${(p.telepon || '').replace(/[^\d+]/g, '')}`}>Telepon: {p.telepon}</a><a className="contact-link" href={`mailto:${p.email}`}>Email: {p.email}</a><a className="contact-link" href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II" target="_blank" rel="noreferrer">Alamat: {p.alamat}</a></div>
-        <div className="footer-hours"><strong>Jam Operasional</strong>{parseOperatingHours(p.jam_layanan).map((row,index)=><p key={`${row.days}-${index}`}>{row.days}<br/><b>{row.time}</b></p>)}</div></>
+        <div className="footer-contact-group"><div className="footer-contact"><strong>Kontak Kami</strong><a className="contact-link" href={`tel:${(p.telepon || '').replace(/[^\d+]/g, '')}`}>Telepon: {p.telepon}</a><a className="contact-link" href={`mailto:${p.email}`}>Email: {p.email}</a><a className="contact-link" href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II" target="_blank" rel="noreferrer">Alamat: {p.alamat}</a></div>
+        <div className="footer-hours"><strong>Jam Operasional</strong>{parseOperatingHours(p.jam_layanan).map((row,index)=><p key={`${row.days}-${index}`}>{row.days}<br/><b>{row.time}</b></p>)}</div></div>
       }</Data>
     </div>
-    <small>Website ini dibuat untuk tugas kuliah Pemrograman Web berbasis Framework, bukan website resmi MIM Gonilan. <a href="https://commons.wikimedia.org/wiki/File:Muhammadiyah.svg">Logo Muhammadiyah: K. H. Siradj Dahlan, vektor oleh Hibensis, via Wikimedia Commons, lisensi CC BY-SA 4.0.</a></small>
+    <small>Website ini dibuat untuk tugas kuliah Pemrograman Web berbasis Framework, bukan website resmi MIM Gonilan. <a href="https://commons.wikimedia.org/wiki/File:Muhammadiyah.svg">Logo Muhammadiyah: K. H. Siradj Dahlan, vektor oleh Hibensis, via Wikimedia Commons, lisensi CC BY-SA 4.0.</a> Sumber foto berita Rangers Bumi: <a href="https://rapmafm-ukm.ums.ac.id/">RAPMA FM UMS</a>.</small>
   </footer>
 }
 function Heading({label,title,to}:{label?:string,title:string,to?:string}){return <div className="heading"><div>{label&&<span className="eyebrow">{label}</span>}<h2>{title}</h2></div>{to&&<Link to={to}>Lihat semua →</Link>}</div>}
@@ -156,7 +176,7 @@ function Home(){
       })}</div>}</Data>
       <section className="home-section home-featured">
         <Heading title="Program Madrasah" to="/layanan"/>
-        <Data<Item[]> path="layanan/">{r=><Cards items={r.filter(i=>i.nama?.includes("Metode Al-Husna")).slice(0,1)} kind="layanan"/>}</Data>
+        <Data<Item[]> path="layanan/">{r=><Cards items={r} kind="layanan"/>}</Data>
       </section>
       <section className="home-section home-featured"><Heading title="Berita Terbaru" to="/berita"/><Data<News> path="berita/">{r=><Cards items={r.results.slice(0,3)} kind="berita"/>}</Data></section>
       <section className="home-section"><Heading title="Agenda Mendatang" to="/agenda"/><Events limit={3}/></section>

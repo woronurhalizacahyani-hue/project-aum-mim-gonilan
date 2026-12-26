@@ -11,7 +11,11 @@ class Profil(models.Model):
 
     nama = models.TextField()
     nama_singkat = models.TextField(blank=True)
-    jenis = models.TextField(blank=True)
+    jenis = models.CharField(max_length=64, choices=[
+        (value, value) for value in (
+            "PRM", "AUM pendidikan", "AUM kesehatan", "AUM sosial", "AUM ekonomi", "AUM lainnya",
+        )
+    ])
     organisasi_induk = models.TextField(blank=True)
     tagline = models.TextField(blank=True)
     tentang = models.TextField(blank=True)

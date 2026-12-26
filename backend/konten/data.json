@@ -102,25 +102,19 @@
     }
   ],
   "Tautan": [
+    {"nama": "Pimpinan Daerah Muhammadiyah Sukoharjo", "url": "https://pdmsukoharjo.or.id/", "urutan": 1},
+    {"nama": "Facebook MI Muhammadiyah Gonilan", "url": "https://www.facebook.com/p/MI-Muhammadiyah-Gonilan-100004624758142/?locale=id_ID", "urutan": 4},
+    {"nama": "TikTok mim_gokar65", "url": "https://www.tiktok.com/@mim_gokar65", "urutan": 6},
+    {"nama": "YouTube MIM Gokar", "url": "https://www.youtube.com/@mim_gokar", "urutan": 7},
     {
       "nama": "Pimpinan Pusat Muhammadiyah",
       "url": "https://muhammadiyah.or.id",
       "urutan": 0
     },
     {
-      "nama": "Profil Sekolah Kita Kemendikdasmen (NPSN 60711725)",
-      "url": "https://sekolah.data.kemendikdasmen.go.id/profil-sekolah/5FBEEC18-A7E7-4983-89A5-C3C4D1B9358A",
-      "urutan": 1
-    },
-    {
       "nama": "Instagram Resmi MI Muhammadiyah Gonilan (@mim_gonilan)",
       "url": "https://www.instagram.com/mim_gonilan",
       "urutan": 2
-    },
-    {
-      "nama": "Lokasi Google Maps MI Muhammadiyah Gonilan",
-      "url": "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II",
-      "urutan": 3
     }
   ]
 }

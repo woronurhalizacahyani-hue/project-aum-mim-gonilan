@@ -45,7 +45,7 @@ Lihat [contoh konfigurasi backend](backend/.env.example) untuk secret Django, mo
 
 ## Sumber data
 
-Isi tabel ini saat data organisasi sudah dikumpulkan.
-
 | Data | Sumber | Tanggal diambil |
 | --- | --- | --- |
+| Foto sampul berita Rangers Bumi | [RAPMA FM UMS](https://rapmafm-ukm.ums.ac.id/) · [File gambar sumber](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjDLOrDUWsMq2ds6Eg1J8XharNZmjJwzNXrGH3m-jLLWKAuFSxnDXtUzsrTL9TQFxdd2_w_Yo4fL4BozfT1bqB8OlCDxIq8bArsoTTcjfsMMbA_7bnrNH5sDTS9ulLG8H70Cz9OB0NB_F3XqouJt3BQIQbuLrSguTkt09w2vAmauY7lO69o-okE-EC4kEA/w400-h225/Gambar%20WhatsApp%202024-12-18%20pukul%2019.07.46_0c46c13e.jpg) | Tanggal unduh belum tercatat |
+| Tautan organisasi daerah | [PDM Sukoharjo, Tentang Kami](https://pdmsukoharjo.or.id/tentang-kami/) | Diverifikasi 26 Desember 2026 |
