@@ -2,6 +2,8 @@ from django.utils import timezone
 from django.db import models
 from django.utils.text import slugify
 
+from .news_images import prepare_news_images
+
 
 class Profil(models.Model):
     class Meta:
@@ -110,6 +112,8 @@ class Berita(models.Model):
     ringkasan = models.TextField(blank=True)
     isi = models.TextField(blank=True)
     gambar_sampul = models.ImageField(upload_to='konten/', blank=True)
+    gambar_kartu = models.ImageField(upload_to="konten/pratinjau/", blank=True, editable=False)
+    gambar_artikel = models.ImageField(upload_to="konten/pratinjau/", blank=True, editable=False)
     tanggal_terbit = models.DateField()
     status = models.CharField(max_length=8, choices=[('draf', 'Draf'), ('terbit', 'Terbit')], default='draf')
 
@@ -121,6 +125,17 @@ class Berita(models.Model):
             while type(self).objects.filter(slug=self.slug).exclude(pk=self.pk).exists():
                 self.slug = f"{base}-{suffix}"
                 suffix += 1
+        fields = kwargs.get("update_fields")
+        if fields is None or "gambar_sampul" in fields:
+            if self.gambar_sampul and not self.gambar_sampul._committed:
+                # Store the original before opening it to generate both sizes.
+                cover = self.gambar_sampul
+                cover.save(cover.name, cover.file, save=False)
+                prepare_news_images(self)
+            elif not self.gambar_sampul:
+                prepare_news_images(self)
+            if fields is not None:
+                kwargs["update_fields"] = {*fields, "gambar_kartu", "gambar_artikel"}
         super().save(*args, **kwargs)
 
     def __str__(self):

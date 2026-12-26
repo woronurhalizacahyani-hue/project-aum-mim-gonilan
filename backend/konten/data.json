@@ -6,22 +6,22 @@
       "jenis": "AUM pendidikan",
       "organisasi_induk": "",
       "tagline": "Islami, Cerdas, Berkemajuan",
-      "tentang": "MI Muhammadiyah Gonilan (NPSN 60711725 / NSM 111233110065) merupakan Amal Usaha Muhammadiyah (AUM) jenjang pendidikan dasar yang berdiri sejak 1 Agustus 1965 di Desa Gonilan, Kecamatan Kartasura, Kabupaten Sukoharjo, Jawa Tengah.\nMadrasah berakreditasi A ini memadukan kurikulum ilmu pengetahuan dan teknologi berbasis keterampilan abad 21 (4C: Critical Thinking, Creativity, Collaboration, Communication) dengan pembinaan nilai-nilai keislaman dan program Tahfidzul Qur'an.",
-      "sejarah": "Madrasah Ibtidaiyah Muhammadiyah Gonilan didirikan pada 1 Agustus 1965 (era 1960-an) yang pada awalnya menempati rumah penduduk. Dalam perkembangannya, perintis madrasah Bapak Sudjari Dahlan mengajak masyarakat mewakafkan tanah untuk pembangunan madrasah.\nTanah bangunan awal diwakafkan oleh Bapak Abu Yahmin (Allahuyarham), kemudian disusul wakaf dari Bapak Suhudi (Allahuyarham), serta pada tahun 2000-an wakaf tanah seluas ±400 m² di belakang madrasah oleh Bapak H. Sudjudi dan Ibu Hj. Siwi Marwiyati. Keberlanjutan madrasah juga ditopang oleh masyarakat sekitar melalui kegiatan rutin bulanan Majelis Infaqan.",
+      "tentang": "MI Muhammadiyah Gonilan merupakan Amal Usaha Muhammadiyah (AUM) di bidang pendidikan dasar yang berdiri sejak 1 Agustus 1965 di Desa Gonilan, Kecamatan Kartasura, Kabupaten Sukoharjo, Jawa Tengah. Madrasah ini berada di bawah naungan Pimpinan Daerah Muhammadiyah (PDM) Sukoharjo.\n\nDengan mengusung tagline “Semakin Islami, Cerdas & Berkemajuan”, madrasah memadukan ilmu pengetahuan dan teknologi dengan nilai-nilai keislaman melalui pembelajaran berbasis keterampilan abad ke-21 serta program Tahfidzul Qur’an untuk membentuk generasi yang berprestasi dan berakhlak mulia.",
+      "sejarah": "Madrasah Ibtidaiyah Muhammadiyah Gonilan didirikan pada 1 Agustus 1965 dengan memanfaatkan rumah penduduk sebagai tempat kegiatan belajar mengajar. Atas prakarsa Bapak Sudjari Dahlan, masyarakat diajak mewakafkan tanah untuk pembangunan madrasah. Bapak Abu Yahmin kemudian mewakafkan tanah untuk bangunan awal madrasah, disusul dengan wakaf tanah dari Bapak Suhudi.\nPada tahun 2000-an, Bapak H. Sudjudi dan Ibu Hj. Siwi Marwiyati turut mewakafkan tanah seluas sekitar 400 m² di belakang madrasah untuk mendukung pengembangannya. Hingga kini, masyarakat terus memberikan dukungan moral dan materiil melalui Majelis Infaqan yang rutin diselenggarakan setiap bulan untuk menjaga keberlangsungan madrasah.",
       "visi": "Mewujudkan generasi pemelajar yang unggul dalam ketauhidan, keilmuan, berakhlak mulia dan berkemajuan.",
       "misi": "Menanamkan nilai-nilai ketauhidan yang kokoh berdasarkan Al-Qur’an dan As-Sunnah secara berkelanjutan.\nMengembangkan budaya literasi dan keilmuan yang mengintegrasikan sains dengan nilai-nilai ajaran Islam.\nMengimplementasikan kurikulum pendidikan yang terintegrasi secara komprehensif dengan nilai-nilai Keislaman dan Kemuhammadiyahan.\nMengoptimalkan potensi kognitif dan psikomotorik peserta didik untuk mencetak individu yang memiliki kemampuan berpikir kritis dan pemecahan masalah secara adaptif.\nMenyelenggarakan pembelajaran inovatif berbasis teknologi informasi serta memperkuat keterampilan komunikasi dalam bahasa asing.",
       "tujuan": "Menghasilkan lulusan yang memiliki aqidah lurus, taat beribadah, dan senantiasa mengamalkan akhlak mulia dalam kehidupan sehari-hari.\nMenghasilkan lulusan yang mampu membaca Al-Qur’an secara tartil serta hafal minimal Juz 30 (Juz ‘Amma), hadis-hadis pilihan, dan doa-doa harian.\nMencetak peserta didik yang berprestasi dalam bidang akademik maupun non-akademik di tingkat regional maupun nasional.\nMembekali lulusan dengan pemahaman keagamaan yang moderat, kokoh, dan sesuai dengan manhaj Muhammadiyah.\nMeluluskan generasi yang terampil, tanggap, kreatif, dan bijak dalam memanfaatkan teknologi informasi untuk menyelesaikan permasalahan di lingkungannya.\nMenghasilkan lulusan yang memiliki kecakapan dasar berkomunikasi secara lisan maupun tulisan menggunakan bahasa asing.",
       "alamat": "Tuwak RT 01 / RW 02, Desa Gonilan, Kec. Kartasura, Kab. Sukoharjo, Jawa Tengah 57169",
       "telepon": "(0271) 730749",
       "email": "mimgonilankartasura@yahoo.co.id",
-      "jam_layanan": "",
+      "jam_layanan": "Senin-Kamis: 07.00-14.30\nJumat & Sabtu: 07.00-10.00",
       "gambar_utama": "",
       "angka_1_label": "Tahun Berdiri",
       "angka_1_nilai": "1965",
       "angka_2_label": "Akreditasi Madrasah",
       "angka_2_nilai": "A",
-      "angka_3_label": "Rombongan belajar",
-      "angka_3_nilai": "16"
+      "angka_3_label": "Siswa Aktif",
+      "angka_3_nilai": "370"
     }
   ],
   "Pengurus": [
@@ -52,30 +52,53 @@
   ],
   "Layanan": [
     {
+      "seed_image": "program-unggulan.jpeg",
       "nama": "Percepatan Mahir Membaca Al-Qur'an dengan Metode Al-Husna",
       "deskripsi": "Program Percepatan Mahir Membaca Al-Qur'an dengan Metode Al-Husna merupakan salah satu program unggulan MIM Gonilan (Kartasura – Sukoharjo) dengan tagline \"Islami, Cerdas, Berkemajuan\" dan \"Madrasah Hebat Bermartabat\". Program ini dirancang sebagai langkah awal membentuk generasi Qur'ani dengan pendekatan pembelajaran yang praktis, mudah, dan menyenangkan, sehingga membantu peserta didik membaca Al-Qur'an dengan lebih mudah dan cepat.\n\nKeunggulan Program\nEfektif dan mudah dipahami: Menggunakan metode Al-Husna yang terbukti efektif serta mudah diikuti oleh peserta didik.\n\nFokus pada percepatan tartil dan benar: Mengarahkan siswa untuk mempercepat kemampuan membaca Al-Qur'an secara tartil dan sesuai kaidah.\n\nDidampingi guru kompeten: Dibimbing oleh tenaga pendidik yang sabar, kompeten, dan berpengalaman.\n\nMembentuk kebiasaan sejak dini: Menanamkan rutinitas membaca Al-Qur'an sejak usia dini dengan suasana belajar yang menyenangkan.\n\nMenumbuhkan cinta Al-Qur'an dan akhlak mulia: Menguatkan kedekatan peserta didik dengan Al-Qur'an sekaligus membentuk karakter berakhlak mulia dalam bingkai \"Bersama Al-Qur'an, Raih Prestasi Dunia dan Akhirat\".",
       "ringkasan": "Belajar membaca Al-Qur’an melalui pendekatan praktis dengan metode Al-Husna."
-    },
-    {
-      "nama": "Tahfidzul Qur’an",
-      "ringkasan": "Pembinaan hafalan Al-Qur’an dalam pendidikan dasar di MIM Gonilan.",
-      "deskripsi": "Profil madrasah mencatat Tahfidzul Qur’an sebagai bagian dari pembinaan keislaman. Dokumen tujuan madrasah juga mencantumkan hafalan pilihan Juz 30 sebagai target lulusan.",
-      "urutan": 1
-    },
-    {
-      "nama": "Perpustakaan madrasah",
-      "ringkasan": "Layanan perpustakaan untuk mendukung budaya membaca di lingkungan madrasah.",
-      "deskripsi": "Madrasah mencantumkan koordinator perpustakaan dalam daftar pembagian tugas. Pengunjung dapat menghubungi sekretariat untuk informasi jadwal layanan.",
-      "urutan": 2
     }
   ],
   "Berita": [
     {
-      "judul": "Kampanye Rangers Bumi Tingkatkan Kesadaran Siswa MI Muhammadiyah Gonilan Pilah Sampah",
-      "ringkasan": "Siswa MI Muhammadiyah Gonilan mengikuti kegiatan kampanye lingkungan Rangers Bumi untuk menumbuhkan kepedulian dalam memilah sampah sejak dini.",
-      "isi": "MI Muhammadiyah Gonilan menyambut antusias rangkaian kegiatan kampanye lingkungan 'Rangers Bumi' yang bertujuan meningkatkan kesadaran peserta didik mengenai pentingnya memilah sampah. Kegiatan edukatif ini sejalan dengan misi madrasah dalam membangun budaya peduli lingkungan hidup di kalangan warga sekolah.",
+      "seed_image": "berita-rapma.jpg",
+      "judul": "Kegiatan Kampanye “Rangers Bumi” dalam Meningkatkan Kesadaran Siswa MI Muhammadiyah Gonilan Tentang Pentingnya Memilah Sampah",
+      "slug": "kegiatan-kampanye-rangers-bumi-dalam-meningkatkan-kesadaran-siswa-mi-muhammadiyah-gonilan-tentang-pentingnya-memilah-sampah",
+      "ringkasan": "Siswa MI Muhammadiyah Gonilan belajar memilah sampah dan mengolah barang bekas menjadi karya kreatif melalui kegiatan edukatif bersama tim Rangers Bumi UMS.",
+      "isi": "MI Muhammadiyah Gonilan menyambut kegiatan kampanye Rangers Bumi yang diselenggarakan oleh mahasiswa Ilmu Komunikasi Universitas Muhammadiyah Surakarta (UMS) pada 13–14 Desember 2024. Kegiatan ini bertujuan menumbuhkan kepedulian siswa terhadap lingkungan sejak dini.\n\nDalam kegiatan tersebut, siswa mendapatkan edukasi mengenai sampah organik, anorganik, dan bahan berbahaya serta dampak pengelolaan sampah yang kurang tepat terhadap lingkungan.\n\nSetelah mengikuti sosialisasi, siswa diajak mengumpulkan dan memilah sampah di sekitar madrasah. Mereka juga berkesempatan mengembangkan kreativitas dengan membuat bingkai foto dari barang bekas.\n\nSeluruh rangkaian kegiatan mendapat sambutan positif dari pihak madrasah dan para siswa. Melalui kegiatan ini, siswa diharapkan dapat membiasakan diri menjaga kebersihan serta mengelola sampah dengan baik, baik di lingkungan madrasah maupun di rumah.",
       "tanggal_terbit": "2024-12-19",
       "status": "terbit"
+    }
+  ],
+  "Agenda": [
+    {
+      "nama": "Upacara Memperingati Hari Guru Nasional",
+      "waktu_mulai": "2026-11-25T08:00:00+07:00",
+      "tempat": "MIM Gonilan",
+      "keterangan": ""
+    },
+    {
+      "nama": "Upacara Memperingati Hari Pahlawan",
+      "waktu_mulai": "2026-11-10T08:00:00+07:00",
+      "tempat": "MIM Gonilan",
+      "keterangan": ""
+    },
+    {
+      "nama": "Outing Class Grade 1: Belajar, Bermain, dan Bertumbuh Bersama",
+      "waktu_mulai": "2026-10-24T08:00:00+07:00",
+      "tempat": "Agrowisata Amanah, Karanganyar",
+      "keterangan": ""
+    },
+    {
+      "nama": "Outing Class Edukatif Grade 2 & 3 MIM Gonilan",
+      "waktu_mulai": "2026-10-24T08:00:00+07:00",
+      "tempat": "Umbul Siblarak",
+      "keterangan": ""
+    },
+    {
+      "nama": "Penerimaan Raport Semester Ganjil 2026",
+      "waktu_mulai": "2026-12-17T08:00:00+07:00",
+      "tempat": "MIM Gonilan",
+      "keterangan": ""
     }
   ],
   "Tautan": [

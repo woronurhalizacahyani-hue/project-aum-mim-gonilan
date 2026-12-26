@@ -5,19 +5,100 @@ import { Data, Meta, Missing } from './api'
 import type {Item,News} from './api'
 import { Contact } from './Forms'
 import { MasukPengurus, PesanMasuk } from './Management'
+import { parseOperatingHours } from './operatingHours'
+import RunningText from './RunningText'
 const menu=[['/','Beranda'],['/profil','Profil'],['/pengurus','Pengurus'],['/layanan','Program'],['/berita','Berita'],['/agenda','Agenda'],['/kontak','Kontak']]
 const logo='/muhammadiyah.svg'
-const newsPreviewPhoto='/preview-news.jpg'
+function newsCardPhoto(item: Item) {
+  return item.gambar_kartu || item.gambar || item.gambar_sampul
+}
 const date=(s:string)=>new Date(s.length===10?s+'T12:00:00':s).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})
 function Brand(){return <Link className="brand footer-brand" to="/"><span className="footer-logos"><img className="footer-mim-logo" src="/logo-mim-gonilan-vertical-transparent.png" alt="Logo MIM Gonilan"/><img className="footer-muhammadiyah-logo" src={logo} alt="Logo Muhammadiyah"/></span></Link>}
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => {
+    const saved = document.documentElement.dataset.theme
+    return saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  })
+
+  useEffect(() => {
+    const system = matchMedia('(prefers-color-scheme: dark)')
+    const sync = () => setDark((document.documentElement.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark')
+    system.addEventListener('change', sync)
+    return () => system.removeEventListener('change', sync)
+  }, [])
+
+  function toggle() {
+    const next = dark ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    setDark(!dark)
+    try { localStorage.setItem('mim-theme', next) } catch { /* Storage may be disabled. */ }
+  }
+
+  return <button type="button" className="theme-toggle" onClick={toggle}
+    aria-label="Mode gelap" aria-pressed={dark} title={dark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {dark ? <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></>
+        : <path d="M20.5 14a8.5 8.5 0 0 1-10.6-10.5A8.8 8.8 0 1 0 20.5 14Z"/>}
+    </svg>
+  </button>
+}
+function HeaderLogo() {
+  return <svg viewBox="0 0 720 211" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="header-logo-ink" colorInterpolationFilters="sRGB" x="0" y="0" width="100%" height="100%">
+        {/* Isolate each brand ink by its red/blue difference. Neutral pixels become transparent. */}
+        <feColorMatrix in="SourceGraphic" type="matrix" result="blue" values="
+          0 0 0 0 .004
+          0 0 0 0 .475
+          0 0 0 0 .753
+          -1.43 0 1.43 0 -.075"/>
+        <feColorMatrix in="SourceGraphic" type="matrix" values="
+          0 0 0 0 .98
+          0 0 0 0 .816
+          0 0 0 0 .004
+          1.08 0 -1.08 0 -.045"/>
+        <feComposite in2="blue" operator="over"/>
+      </filter>
+    </defs>
+    <image href="/logo-mim-gonilan.webp" width="720" height="211" filter="url(#header-logo-ink)"/>
+  </svg>
+}
 function Header(){
   const [open,set]=useState(false)
-  return <header><div className="bar"><Link to="/" className="school-brand" aria-label="MIM Gonilan — Beranda"><img src="/logo-mim-gonilan.webp" alt="MIM Gonilan, Kartasura–Sukoharjo"/></Link><button className="toggle" aria-expanded={open} onClick={()=>set(!open)}>Menu ☰</button><nav className={open?'open':''}>{menu.map(([p,n])=><NavLink key={p} to={p} end onClick={()=>set(false)}>{n}</NavLink>)}</nav></div></header>
+  return <header><div className="bar"><Link to="/" className="school-brand" aria-label="MIM Gonilan — Beranda"><HeaderLogo/></Link><button className="toggle" aria-expanded={open} onClick={()=>set(!open)}>Menu ☰</button><nav className={open?'open':''}>{menu.map(([p,n])=><NavLink key={p} to={p} end={p==='/'} onClick={()=>set(false)}>{n}</NavLink>)}</nav><ThemeToggle/></div></header>
 }
-function Footer(){return <footer><div className="foot"><div className="footer-about"><Brand/><p className="footer-name">Madrasah Ibtidaiyah Muhammadiyah Gonilan</p></div><div className="footer-social"><strong>Ikuti Kami</strong><div className="social-list"><a href="https://www.facebook.com/p/MI-Muhammadiyah-Gonilan-100004624758142/?locale=id_ID" target="_blank" rel="noreferrer" aria-label="Facebook MI Muhammadiyah Gonilan"><img src="/facebook.svg" alt="Facebook"/></a><a href="https://www.instagram.com/mim_gokar65/" target="_blank" rel="noreferrer" aria-label="Instagram mim_gokar65"><img src="/instagram.svg" alt="Instagram"/></a><a href="https://www.tiktok.com/@mim_gokar65" target="_blank" rel="noreferrer" aria-label="TikTok mim_gokar65"><img src="/tiktok.svg" alt="TikTok"/></a><a href="https://www.youtube.com/@mim_gokar" target="_blank" rel="noreferrer" aria-label="YouTube MIM Gokar"><img src="/youtube.svg" alt="YouTube"/></a></div></div><div className="footer-contact"><strong>Kontak Kami</strong><a className="contact-link" href="tel:+6227730749">Telepon: (0271) 730749</a><a className="contact-link" href="mailto:mimgonilankartasura@yahoo.co.id">Email: mimgonilankartasura@yahoo.co.id</a><a className="contact-link" href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II" target="_blank" rel="noreferrer">Alamat: Tuwak RT 01/RW 02, Desa Gonilan, Kartasura, Sukoharjo</a></div><div className="footer-hours"><strong>Jam Operasional</strong><p>Senin–Kamis<br/><b>07.00–14.30 WIB</b></p><p>Jumat &amp; Sabtu<br/><b>07.00–10.00 WIB</b></p></div></div><small>Website ini dibuat untuk tugas kuliah Pemrograman Web berbasis Framework, bukan website resmi MIM Gonilan. <a href="https://commons.wikimedia.org/wiki/File:Muhammadiyah.svg">Logo Muhammadiyah: K. H. Siradj Dahlan, vektor oleh Hibensis, via Wikimedia Commons, lisensi CC BY-SA 4.0.</a></small></footer>}
+function Footer(){
+  return <footer>
+    <div className="foot">
+      <div className="footer-about"><Brand/><p className="footer-name">Madrasah Ibtidaiyah Muhammadiyah Gonilan</p></div>
+      <div className="footer-social"><strong>Ikuti Kami</strong><div className="social-list">
+        <a href="https://www.facebook.com/p/MI-Muhammadiyah-Gonilan-100004624758142/?locale=id_ID" target="_blank" rel="noreferrer" aria-label="Facebook MI Muhammadiyah Gonilan"><img src="/facebook.svg" alt="Facebook"/></a>
+        <a href="https://www.instagram.com/mim_gokar65/" target="_blank" rel="noreferrer" aria-label="Instagram mim_gokar65"><img src="/instagram.svg" alt="Instagram"/></a>
+        <a href="https://www.tiktok.com/@mim_gokar65" target="_blank" rel="noreferrer" aria-label="TikTok mim_gokar65"><img src="/tiktok.svg" alt="TikTok"/></a>
+        <a href="https://www.youtube.com/@mim_gokar" target="_blank" rel="noreferrer" aria-label="YouTube MIM Gokar"><img src="/youtube.svg" alt="YouTube"/></a>
+      </div></div>
+      <Data<Item> path="profil/">{p =>
+        <><div className="footer-contact"><strong>Kontak Kami</strong><a className="contact-link" href={`tel:${(p.telepon || '').replace(/[^\d+]/g, '')}`}>Telepon: {p.telepon}</a><a className="contact-link" href={`mailto:${p.email}`}>Email: {p.email}</a><a className="contact-link" href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II" target="_blank" rel="noreferrer">Alamat: {p.alamat}</a></div>
+        <div className="footer-hours"><strong>Jam Operasional</strong>{parseOperatingHours(p.jam_layanan).map((row,index)=><p key={`${row.days}-${index}`}>{row.days}<br/><b>{row.time}</b></p>)}</div></>
+      }</Data>
+    </div>
+    <small>Website ini dibuat untuk tugas kuliah Pemrograman Web berbasis Framework, bukan website resmi MIM Gonilan. <a href="https://commons.wikimedia.org/wiki/File:Muhammadiyah.svg">Logo Muhammadiyah: K. H. Siradj Dahlan, vektor oleh Hibensis, via Wikimedia Commons, lisensi CC BY-SA 4.0.</a></small>
+  </footer>
+}
 function Heading({label,title,to}:{label?:string,title:string,to?:string}){return <div className="heading"><div>{label&&<span className="eyebrow">{label}</span>}<h2>{title}</h2></div>{to&&<Link to={to}>Lihat semua →</Link>}</div>}
-function Cards({items,kind}:{items:Item[],kind:string}){return items.length?<div className={`cards ${kind==='berita'?'news-cards':''}`}>{items.map(i=>kind==='berita'?<Link className="card news-card" key={i.id} to={'/'+kind+'/'+i.slug}><img src={i.gambar||i.gambar_sampul||newsPreviewPhoto} alt={i.judul||i.nama}/><div className="news-card-content"><small>{date(i.tanggal_terbit)}</small><h3>{i.judul||i.nama}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></div></Link>:<Link className="card" key={i.id} to={'/'+kind+'/'+i.slug}>{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt=" " />}<small>Program madrasah</small><h3>{i.nama||i.judul}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></Link>)}</div>:<p className="empty">Belum ada {kind} yang tersedia.</p>}
-function Events({past=false,limit}:{past?:boolean,limit?:number}){return <Data<Item[]> path={'agenda/?waktu='+(past?'selesai':'akan-datang')}>{rows=>rows.length?rows.slice(0,limit).map(i=><article className="card" key={i.id}><small>{date(i.waktu_mulai)} · {new Date(i.waktu_mulai).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'})} WIB</small><h3>{i.nama}</h3><p>{i.tempat}</p><p>{i.keterangan}</p></article>):<p className="empty">Belum ada agenda {past?'terlaksana':'mendatang'} yang tercatat.</p>}</Data>}
+const extracurriculars=['Komputer','Renang','Futsal','Math Club','Arabic Club','English Club','Seni Tari Islami','Hizbul Wathan','Tapak Suci','Vokal dan Musik','Calistung','Kaligrafi','Menggambar dan Mewarnai',"Tahfizh Al-Qur'an",'Qiroah/MTQ','Desain Grafis']
+function Extracurricular(){return <section className="extracurricular-section">
+  <Heading title="Ekstrakurikuler"/>
+  <p className="home-section-subtitle">Pilihan kegiatan untuk mengembangkan minat, bakat, dan karakter siswa.</p>
+  <div className="extracurricular-grid">{extracurriculars.map((name,index)=><div className="extracurricular-item" key={name}>
+    <span>{String(index+1).padStart(2,'0')}</span><strong>{name}</strong>
+  </div>)}</div>
+</section>}
+function Cards({items,kind}:{items:Item[],kind:string}){return items.length?<div className={`cards ${kind==='berita'?'news-cards':kind==='layanan'?'layanan-cards':''}`}>{items.map(i=>kind==='berita'?<Link className="card news-card" key={i.id} to={'/'+kind+'/'+i.slug}>{newsCardPhoto(i) && <img src={newsCardPhoto(i)} loading="lazy" decoding="async" alt={i.judul||i.nama}/>}<div className="news-card-content"><small>{date(i.tanggal_terbit)}</small><h3>{i.judul||i.nama}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></div></Link>:<Link className="card" key={i.id} to={'/'+kind+'/'+i.slug}>{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt={i.nama||i.judul}/>}<small>Program madrasah</small><h3>{i.nama||i.judul}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></Link>)}</div>:<p className="empty">Belum ada {kind} yang tersedia.</p>}
+function Events({past=false,limit}:{past?:boolean,limit?:number}){return <Data<Item[]> path={'agenda/?waktu='+(past?'selesai':'akan-datang')}>{rows=>rows.length?<div className="agenda-grid">{rows.slice(0,limit).map(i=><article className="agenda-card" key={i.id}>
+  <div className="agenda-date"><span>{new Date(i.waktu_mulai).toLocaleDateString('id-ID',{day:'2-digit',timeZone:'Asia/Jakarta'})}</span><small>{new Date(i.waktu_mulai).toLocaleDateString('id-ID',{month:'short',year:'numeric',timeZone:'Asia/Jakarta'}).toUpperCase()}</small></div>
+  <div className="agenda-content"><h3>{i.nama}</h3><p className="agenda-location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>{i.tempat||'MIM Gonilan'}</p></div>
+</article>)}</div>:<p className="empty">Belum ada agenda {past?'terlaksana':'mendatang'} yang tercatat.</p>}</Data>}
 function AnimatedStat({ value }: { value: string }) {
   const [current, setCurrent] = useState(0)
   const numeric = /^-?\d+$/.test(value) ? Number(value) : null
@@ -49,7 +130,6 @@ function AnimatedStat({ value }: { value: string }) {
 }
 
 function Home(){
-  const revealSection = useHomeReveal()
   return <div className="home-page">
     <div className="hero">
       <div className="heroin">
@@ -72,39 +152,18 @@ function Home(){
     <div className="wrap">
       <Data<Item> path="profil/">{p=><div className="stats">{[1,2,3].map(i=>{
         const value = p['angka_'+i+'_nilai'] || '—'
-        return <div className="home-stat" key={i}><strong><AnimatedStat value={value}/></strong><span>{p['angka_'+i+'_label']}{!p['angka_'+i+'_nilai']&&' · belum tersedia'}</span></div>
+        return <div className="home-stat" key={i}><strong><AnimatedStat value={value}/></strong><i className="home-stat-accent" aria-hidden="true"/><span>{p['angka_'+i+'_label']}{!p['angka_'+i+'_nilai']&&' · belum tersedia'}</span></div>
       })}</div>}</Data>
-      <section className="home-section home-scroll-section" ref={revealSection}><Heading label="Pembelajaran" title="Program madrasah" to="/layanan"/><Data<Item[]> path="layanan/">{r=><Cards items={r.slice(0,3)} kind="layanan"/>}</Data></section>
-      <section className="home-section home-scroll-section" ref={revealSection}><Heading title="Berita terbaru" to="/berita"/><Data<News> path="berita/">{r=><Cards items={r.results.slice(0,3)} kind="berita"/>}</Data></section>
-      <section className="home-section home-scroll-section" ref={revealSection}><Heading title="Agenda mendatang" to="/agenda"/><Events limit={3}/></section>
+      <section className="home-section home-featured">
+        <Heading title="Program Madrasah" to="/layanan"/>
+        <Data<Item[]> path="layanan/">{r=><Cards items={r.filter(i=>i.nama?.includes("Metode Al-Husna")).slice(0,1)} kind="layanan"/>}</Data>
+      </section>
+      <section className="home-section home-featured"><Heading title="Berita Terbaru" to="/berita"/><Data<News> path="berita/">{r=><Cards items={r.results.slice(0,3)} kind="berita"/>}</Data></section>
+      <section className="home-section"><Heading title="Agenda Mendatang" to="/agenda"/><Events limit={3}/></section>
     </div>
   </div>
 }
 
-function useHomeReveal() {
-  const observer = useRef<IntersectionObserver | null>(null)
-  return useCallback((element: HTMLElement | null) => {
-    if (!element) return
-    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      element.classList.add('home-scroll-shown')
-      return
-    }
-
-    observer.current ??= new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        const item = entry.target as HTMLElement
-        if (entry.isIntersecting) {
-          item.classList.remove('home-scroll-pending')
-          item.classList.add('home-scroll-shown')
-          observer.current?.unobserve(item)
-        }
-      })
-    }, { rootMargin: '0px 0px -10%' })
-
-    element.classList.add('home-scroll-pending')
-    observer.current.observe(element)
-  }, [])
-}
 // Stagger only elements entering together, so off-screen rows wait for their turn.
 function useProfileReveal() {
   const observer = useRef<IntersectionObserver | null>(null)
@@ -169,9 +228,8 @@ function ProfileIntro({ profile }: { profile: Item }) {
       {profile.tagline && <p>{profile.tagline}</p>}
     </div>
     <figure ref={reveal}>
-      <img src={profile.gambar_utama || '/profil/guru-akhirussanah.jpg'} fetchPriority="high"
-        alt={profile.gambar_utama ? profile.nama : 'Para guru MIM Gonilan di Auditorium Mohamad Djazman'}/>
-      {!profile.gambar_utama && <figcaption>Guru MIM Gonilan saat Akhirussanah</figcaption>}
+      <img src={profile.gambar_utama || '/profil/guru-mim.jpeg'} fetchPriority="high"
+        alt={profile.gambar_utama ? profile.nama : 'Foto guru MIM Gonilan'}/>
     </figure>
     <div className="profile-about">
       {profileLines(about).map((line, i) => <p ref={reveal} key={i}>{line}</p>)}
@@ -240,16 +298,16 @@ function Profile() {
         <ProfileTimeline text={p.sejarah}/>
         <div className="profile-vision-mission">
           <section id="profil-visi" className="profile-vision" ref={reveal}>
-            <ProfileSectionHeading eyebrow="Arah pendidikan" title="Visi Madrasah"/>
-            <blockquote>{p.visi}</blockquote>
+          <ProfileSectionHeading title="Visi Madrasah"/>
+          <p className="profile-vision-text">{p.visi}</p>
           </section>
           <section id="profil-misi" className="profile-content-section profile-mission" ref={reveal}>
-            <ProfileSectionHeading eyebrow="Prinsip pendidikan" title="Misi Madrasah"/>
+          <ProfileSectionHeading title="Misi Madrasah"/>
             <ProfilePoints text={p.misi}/>
           </section>
         </div>
         <section id="profil-tujuan" className="profile-content-section" ref={reveal}>
-          <ProfileSectionHeading eyebrow="Hasil yang diharapkan" title="Tujuan Pendidikan"/>
+          <ProfileSectionHeading eyebrow="TARGET KELULUSAN" title="Tujuan Pendidikan"/>
           <ProfilePoints text={p.tujuan}/>
         </section>
       </>}</Data>
@@ -417,13 +475,274 @@ function Pengurus() {
     </div>
   }}</Data>
 }
-function Berita(){const [q,set]=useSearchParams();const search=q.get('q')||'';const page=Math.max(1,Number(q.get('page'))||1);return <><h1>Berita madrasah</h1><label>Cari berita<input type="search" value={search} placeholder="Masukkan kata kunci" onChange={e=>set({q:e.target.value,page:'1'},{replace:true})}/></label><Data<News> path={'berita/?page='+page+'&search='+encodeURIComponent(search)}>{r=><><Cards items={r.results} kind="berita"/><div className="pager">{r.previous&&<button onClick={()=>set({q:search,page:String(page-1)})}>← Sebelumnya</button>} Halaman {page} {r.next&&<button onClick={()=>set({q:search,page:String(page+1)})}>Berikutnya →</button>}</div></>}</Data></>}
+function Pager({page,total,set}: {page:number,total:number,set:(page:number)=>void}) {
+  const pages=Math.max(1,Math.ceil(total/6))
+  const setPage=(next:number)=>set(next)
+  const numbers=pages<=7?Array.from({length:pages},(_,i)=>i+1):
+    page<=4?[1,2,3,4,5,'…',pages]:
+    page>=pages-3?[1,'…',pages-4,pages-3,pages-2,pages-1,pages]:
+    [1,'…',page-1,page,page+1,'…',pages]
+  return <nav className="pager" aria-label="Navigasi halaman berita">
+    <button className="pager-arrow" disabled={page<=1} onClick={()=>setPage(page-1)} aria-label="Halaman sebelumnya">
+      <span aria-hidden="true">«</span>
+    </button>
+    {numbers.map((number,index)=>typeof number==='number'?
+      <button key={number} className={number===page?'pager-number active':'pager-number'} aria-current={number===page?'page':undefined} onClick={()=>setPage(number)}>{number}</button>:
+      <span className="pager-ellipsis" key={`ellipsis-${index}`}>…</span>)}
+    <button className="pager-arrow" disabled={page>=pages} onClick={()=>setPage(page+1)} aria-label="Halaman berikutnya">
+      <span aria-hidden="true">»</span>
+    </button>
+  </nav>
+}
+function Berita(){
+  const [q,set]=useSearchParams()
+  const search=q.get('q')||''
+  const page=Math.max(1,Number(q.get('page'))||1)
+  return <>
+    <h1>Berita Madrasah</h1>
+    <label className="news-search"><span>Cari Berita</span>
+      <span className="news-search-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+        <input type="search" value={search} placeholder="Masukkan kata kunci" onChange={e=>set({q:e.target.value,page:'1'},{replace:true})}/>
+      </span>
+    </label>
+    <Data<News> path={'berita/?page='+page+'&search='+encodeURIComponent(search)}>{r=><div className="news-results">
+      <Cards items={r.results} kind="berita"/>
+      <Pager page={page} total={r.count} set={next=>set({q:search,page:String(next)})}/>
+    </div>}</Data>
+  </>
+}
+function NewsPhoto({preview, original, title}: {preview: string, original: string, title: string}) {
+  const trigger = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [opened, setOpened] = useState(false)
+  function enlarge() {
+    dialog.current?.showModal()
+    setOpened(true)
+  }
+  return <>
+    <button className="news-photo-trigger" ref={trigger} type="button" onClick={enlarge} aria-haspopup="dialog">
+      <img src={preview} decoding="async" alt={title}/>
+      <span>Klik untuk memperbesar</span>
+    </button>
+    <dialog className="news-photo-viewer" ref={dialog} aria-label={`Foto berita: ${title}`}
+      onClose={() => { setOpened(false); trigger.current?.focus({preventScroll: true}) }} onClick={event => {
+        if (event.target === event.currentTarget) dialog.current?.close()
+      }}>
+      <button type="button" autoFocus onClick={() => dialog.current?.close()}>Tutup ×</button>
+      {opened && <img src={original} alt={title}/>}
+    </dialog>
+  </>
+}
 function Detail({kind}:{kind:string}){const {slug}=useParams();return <Data<Item> path={kind+'/'+slug+'/'}>{i=>{
-  const photo=i.gambar||i.gambar_sampul||(kind==='berita'?newsPreviewPhoto:undefined)
-  return <div className={`detail-layout ${kind==='berita'?'detail-layout--news':''}`}>
-    <article className="article"><Meta name={i.judul||i.nama}/><Link to={'/'+kind}>← Semua {kind}</Link><h1>{i.judul||i.nama}</h1>{i.tanggal_terbit&&<p className="article-published"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>Dipublikasikan :</strong> {date(i.tanggal_terbit)}</p>}<div className="article-photo">{photo&&<img src={photo} alt={i.judul||i.nama}/>}</div><p>{i.isi||i.deskripsi}</p></article>
-    {kind==='berita'&&<aside className="recent-news"><h2>Berita lainnya</h2><Data<News> path="berita/">{r=><div className="recent-news-list">{r.results.filter(x=>x.slug!==slug).slice(0,4).map(x=><Link key={x.id} to={`/berita/${x.slug}`}><img src={x.gambar||x.gambar_sampul||newsPreviewPhoto} alt={x.judul}/><div><small>{date(x.tanggal_terbit)}</small><h3>{x.judul}</h3></div></Link>)}</div>}</Data></aside>}
+  const photo = i.gambar_artikel || i.gambar || i.gambar_sampul
+  return <div className={`detail-layout ${kind==='berita'?'detail-layout--news':kind==='layanan'?'detail-layout--program':''}`}>
+    <article className="article"><Meta name={i.judul||i.nama}/><Link to={'/'+kind}>← Semua {kind}</Link><h1>{i.judul||i.nama}</h1>{i.tanggal_terbit&&<p className="article-published"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>Dipublikasikan :</strong> {date(i.tanggal_terbit)}</p>}<div className="article-photo">{photo && (kind === 'berita'
+      ? <NewsPhoto preview={photo} original={i.gambar_sampul || i.gambar || photo} title={i.judul}/>
+      : <img src={photo} decoding="async" alt={i.nama}/>)}</div><p>{i.isi||i.deskripsi}</p></article>
+    {kind==='berita' && <aside className="recent-news" aria-labelledby="recent-news-heading">
+      <h2 id="recent-news-heading">Berita lainnya</h2>
+      <Data<News> path="berita/">{r => <div className="recent-news-list">
+        {r.results.filter(x => x.slug !== slug).slice(0,4).map(x =>
+          <Link key={x.id} to={`/berita/${x.slug}`}>
+            {newsCardPhoto(x) && <img src={newsCardPhoto(x)} loading="lazy" decoding="async" alt=""/>}
+            <div>
+              <time dateTime={x.tanggal_terbit}>{date(x.tanggal_terbit)}</time>
+              <h3 title={x.judul}>{x.judul}</h3>
+              <span className="recent-news-read">Baca <span aria-hidden="true">→</span></span>
+            </div>
+          </Link>
+        )}
+      </div>}</Data>
+    </aside>}
   </div>
 }}</Data>}
-function Layout(){const path=useLocation().pathname;const title=path==='/masuk'?'Masuk pengurus':path==='/kelola'?'Pesan masuk':menu.find(([p])=>p===path)?.[1]||'Halaman madrasah';return <><Meta name={title}/><Header/><main className={path==='/'?'':'wrap inner'}><Routes><Route path="/" element={<Home/>}/><Route path="/profil" element={<Profile/>}/><Route path="/pengurus" element={<Pengurus/>}/><Route path="/layanan" element={<><h1>Program madrasah</h1><Data<Item[]> path="layanan/">{r=><Cards items={r} kind="layanan"/>}</Data></>}/><Route path="/berita" element={<Berita/>}/>{['berita','layanan'].map(k=><Route key={k} path={'/'+k+'/:slug'} element={<Detail kind={k}/>}/>)}<Route path="/agenda" element={<><h1>Agenda madrasah</h1><Heading title="Akan datang"/><Events/><Heading title="Sudah terlaksana"/><Events past/></>}/><Route path="/kontak" element={<Contact/>}/><Route path="/masuk" element={<MasukPengurus/>}/><Route path="/kelola" element={<PesanMasuk/>}/><Route path="*" element={<Missing/>}/></Routes></main><Footer/></>}
+function usePageReveal(path: string) {
+  useEffect(() => {
+    const main = document.querySelector('main')
+    const section = path.split('/')[1]
+    if (!main || section === 'profil' || section === 'pengurus' || !('IntersectionObserver' in window)) return
+
+    const selector = [
+      'main > h1', 'main > label', '.hero', '.home-stat', '.heading', '.card', '.extracurricular-grid', '.empty', '.pager',
+      '.detail-layout--program .article > :is(a, h1, .article-photo, p)',
+      '.columns', 'main > section > h1', '.contact-page > h1', '.contact-subtitle',
+      '.contact-details', '.contact-form',
+    ].join(', ')
+
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        entry.target.toggleAttribute('data-page-visible', entry.isIntersecting)
+      }
+    })
+
+    // Older browsers replay the entrance when enough of the item is in view.
+    const needsFeaturedObserver = path === '/' && !CSS.supports('animation-timeline: view()')
+    const featuredObserver = needsFeaturedObserver ? new IntersectionObserver(entries => {
+      for (const { target, intersectionRatio, boundingClientRect, rootBounds } of entries) {
+        if (intersectionRatio <= 0.03) {
+          target.setAttribute('data-feature-reveal', 'waiting')
+        } else if (intersectionRatio >= 0.3 && target.getAttribute('data-feature-reveal') === 'waiting') {
+          const fromAbove = rootBounds && boundingClientRect.top < rootBounds.top
+          target.setAttribute('data-feature-reveal', fromAbove ? 'from-above' : 'from-below')
+        }
+      }
+    }, { rootMargin: '-40px 0px', threshold: [0.03, 0.3] }) : null
+
+    function visit(node: Node, action: (target: Element) => void) {
+      if (!(node instanceof Element)) return
+      if (node.matches(selector)) action(node)
+      node.querySelectorAll(selector).forEach(action)
+    }
+    const observe = (target: Element) => {
+      if (main.classList.contains('menu-page') && target.closest('main')) return
+      if (target.closest('.home-featured')) {
+        if (!featuredObserver) return
+        if (!target.hasAttribute('data-feature-reveal')) target.setAttribute('data-feature-reveal', 'waiting')
+        featuredObserver.observe(target)
+      } else {
+        observer.observe(target)
+      }
+    }
+    const release = (target: Element) => {
+      observer.unobserve(target)
+      featuredObserver?.unobserve(target)
+      target.removeAttribute('data-feature-reveal')
+      target.removeAttribute('data-page-visible')
+    }
+
+    visit(main, observe)
+    const footerBlocks = ['', 'berita', 'layanan', 'agenda'].includes(section)
+      ? document.querySelectorAll('.foot > div, footer > small')
+      : []
+    footerBlocks.forEach(observe)
+
+    // Cards and agenda entries may arrive after the route has mounted.
+    const updates = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'attributes' && record.target instanceof Element) {
+          // React may reuse a loading paragraph for the final empty state.
+          if (record.target.matches(selector)) observe(record.target)
+          else release(record.target)
+          continue
+        }
+        record.removedNodes.forEach(node => visit(node, release))
+        record.addedNodes.forEach(node => visit(node, observe))
+      }
+    })
+    updates.observe(main, { childList: true, subtree: true, attributeFilter: ['class'] })
+
+    return () => {
+      updates.disconnect()
+      observer.disconnect()
+      featuredObserver?.disconnect()
+      main.querySelectorAll('[data-page-visible], [data-feature-reveal]').forEach(release)
+      footerBlocks.forEach(el => el.removeAttribute('data-page-visible'))
+    }
+  }, [path])
+}
+
+function Layout(){
+  const path=useLocation().pathname
+  const title=path==='/masuk'?'Masuk pengurus':path==='/kelola'?'Pesan masuk':menu.find(([p])=>p===path)?.[1]||'Halaman madrasah'
+  const menuPath = path.replace(/\/$/, '').toLowerCase()
+  const animateEntry = ['/layanan', '/berita', '/agenda', '/kontak'].includes(menuPath)
+  const [ppdbOpen,setPpdbOpen]=useState(false)
+  const [ppdbIndex,setPpdbIndex]=useState(0)
+
+  usePageReveal(path)
+
+  useEffect(()=>{
+    if(path!=='/' || sessionStorage.getItem('mim-ppdb-popup-seen')==='1') return
+    sessionStorage.setItem('mim-ppdb-popup-seen','1')
+    setPpdbOpen(true)
+  },[path])
+
+  useEffect(()=>{
+    const openPopup=()=>{setPpdbIndex(0);setPpdbOpen(true)}
+    window.addEventListener('open-spmb-popup',openPopup)
+    return ()=>window.removeEventListener('open-spmb-popup',openPopup)
+  },[])
+
+  useEffect(()=>{
+    if(!ppdbOpen) return
+    const previousOverflow=document.body.style.overflow
+    document.body.style.overflow='hidden'
+    const closeOnEscape=(event:KeyboardEvent)=>{
+      if(event.key==='Escape') setPpdbOpen(false)
+    }
+    window.addEventListener('keydown',closeOnEscape)
+    return ()=>{
+      document.body.style.overflow=previousOverflow
+      window.removeEventListener('keydown',closeOnEscape)
+    }
+  },[ppdbOpen])
+
+  return (
+    <>
+      <Meta name={title}/>
+      <RunningText/>
+      <Header/>
+      {ppdbOpen&&<div className="ppdb-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setPpdbOpen(false)}} role="presentation">
+        <section className="ppdb-modal" role="dialog" aria-modal="true" aria-labelledby="ppdb-modal-title">
+          <button className="ppdb-modal-close" type="button" onClick={()=>setPpdbOpen(false)} aria-label="Tutup popup PPDB">×</button>
+          <h2 id="ppdb-modal-title">Penerimaan Peserta Didik Baru</h2>
+          <div className="ppdb-modal-stack" aria-label="Brosur SPMB. Klik poster untuk mengganti brosur.">
+            {[
+              {src:'/brosur-ppdb.jpg',alt:'Brosur SPMB Penerimaan Peserta Didik Baru MIM Gonilan'},
+              {src:'/brosur-mim.jpg',alt:'Brosur profil dan program MIM Gonilan'},
+            ].map((brochure,index)=>
+              <button
+                className={`ppdb-modal-brochure ${ppdbIndex===index?'is-active':'is-rear'} ${index===0?'is-left':'is-right'}`}
+                type="button"
+                key={brochure.src}
+                onClick={()=>setPpdbIndex(current=>current===index?1-index:index)}
+                aria-label={`Tampilkan ${brochure.alt}`}
+              >
+                <img src={brochure.src} alt={brochure.alt}/>
+              </button>
+            )}
+          </div>
+          <a className="button ppdb-modal-action" href="https://docs.google.com/forms/d/e/1FAIpQLScYrLAME8-cTYdA5yIFcVUCXh22hL_TOBS53xK64KBCmmzZrA/viewform" target="_blank" rel="noreferrer">Daftar Sekarang <span>→</span></a>
+        </section>
+      </div>}
+      <main key={animateEntry ? menuPath : 'default'}
+        className={animateEntry ? 'wrap inner menu-page' : path==='/' ? '' : 'wrap inner'}>
+        <Routes>
+          <Route path="/" element={<Home/>}/>
+          <Route path="/profil" element={<Profile/>}/>
+          <Route path="/pengurus" element={<Pengurus/>}/>
+          <Route path="/layanan" element={
+            <>
+              <h1>Program Madrasah</h1>
+              <p className="home-section-subtitle">Kenali kegiatan belajar dan pengembangan diri siswa di MI Muhammadiyah Gonilan</p>
+              <Data<Item[]> path="layanan/">{r =>
+                <Cards items={r} kind="layanan"/>
+              }</Data>
+              <Extracurricular/>
+            </>
+          }/>
+          <Route path="/berita" element={<Berita/>}/>
+          {['berita','layanan'].map(k =>
+            <Route key={k} path={'/'+k+'/:slug'} element={<Detail kind={k}/>}/>
+          )}
+          <Route path="/agenda" element={
+            <>
+              <h1>Agenda Madrasah</h1>
+              <div className="agenda-section-heading agenda-section-heading--upcoming"><span/>Akan Datang</div>
+              <Events/>
+              <div className="agenda-section-heading agenda-section-heading--completed"><span/>Sudah Terlaksana</div>
+              <Events past/>
+            </>
+          }/>
+          <Route path="/masuk" element={<MasukPengurus/>}/>
+          <Route path="/kelola" element={<PesanMasuk/>}/>
+          <Route path="/kontak" element={<Contact/>}/>
+          <Route path="*" element={<Missing/>}/>
+        </Routes>
+      </main>
+      <Footer/>
+    </>
+  )
+}
 export default function App(){return <BrowserRouter><Layout/></BrowserRouter>}
