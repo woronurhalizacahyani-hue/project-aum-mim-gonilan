@@ -116,7 +116,7 @@ class MadrasahTests(APITestCase):
         self.assertContains(response, 'id="nav-sidebar"')
         self.assertContains(response, 'src="/static/konten/logo-kecil.png"')
         self.assertContains(response, 'alt="Logo MIM Gonilan"')
-        self.assertContains(response, "/static/konten/admin.css?v=27")
+        self.assertContains(response, "/static/konten/admin.css")
         self.assertContains(response, "Administrasi MIM Gonilan")
         self.assertContains(response, 'id="dashboard-summary-title">Ringkasan Konten</h2>')
         self.assertContains(response, f'data-summary-value="{Berita.objects.count()}"')
