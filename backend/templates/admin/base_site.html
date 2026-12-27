@@ -21,12 +21,24 @@
 {% include "admin/color_theme_toggle.html" %}
 {% endblock %}
 
+{% block breadcrumbs %}
+<div class="admin-breadcrumb-controls">
+  {{ block.super }}
+  {% if is_nav_sidebar_enabled and not is_popup %}
+    <button type="button" class="admin-mobile-nav-toggle" id="admin-mobile-nav-toggle"
+            aria-label="{% translate 'Toggle navigation' %}" aria-controls="nav-sidebar"></button>
+  {% endif %}
+</div>
+{% endblock %}
+
 {% block extrastyle %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'konten/admin.css' %}?v=27">
+<link rel="stylesheet" href="{% static 'konten/admin.css' %}?v=38">
 {% endblock %}
 
 {% block extrabody %}
 {{ block.super }}
 <script src="{% static 'konten/admin-search-clear.js' %}?v=1" {% csp_nonce_attr %}></script>
+<script src="{% static 'konten/admin-password-toggle.js' %}?v=1" {% csp_nonce_attr %}></script>
+<script src="{% static 'konten/admin-mobile-sidebar.js' %}?v=1" {% csp_nonce_attr %}></script>
 {% endblock %}

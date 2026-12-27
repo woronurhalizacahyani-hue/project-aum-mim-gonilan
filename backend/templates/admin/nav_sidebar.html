@@ -1,5 +1,5 @@
 {% load i18n static dashboard %}
-<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="{% translate 'Toggle navigation' %}"></button>
+<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="{% translate 'Toggle navigation' %}" aria-controls="nav-sidebar"></button>
 <nav class="sticky" id="nav-sidebar" aria-label="{% translate 'Sidebar' %}">
   <a class="admin-sidebar-brand" href="{% url 'admin:index' %}" aria-label="MIM Gonilan">
     <img src="{% static 'konten/logo-kecil.png' %}" alt="Logo MIM Gonilan">
