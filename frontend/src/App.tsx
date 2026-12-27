@@ -664,7 +664,7 @@ function usePageReveal(path: string) {
 
 function Layout(){
   const path=useLocation().pathname
-  const title=path==='/masuk'?'Masuk pengurus':path==='/kelola'?'Pesan masuk':menu.find(([p])=>p===path)?.[1]||'Halaman madrasah'
+  const title=path==='/masuk'?'Masuk pengurus':path==='/kelola'?'Dashboard pengurus':menu.find(([p])=>p===path)?.[1]||'Halaman madrasah'
   const menuPath = path.replace(/\/$/, '').toLowerCase()
   const animateEntry = ['/layanan', '/berita', '/agenda', '/kontak'].includes(menuPath)
   const [ppdbOpen,setPpdbOpen]=useState(false)

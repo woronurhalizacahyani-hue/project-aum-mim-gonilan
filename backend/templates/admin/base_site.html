@@ -4,6 +4,10 @@
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_("Admin MIM Gonilan") }}{% endblock %}
 
 {% block branding %}
+{% if is_nav_sidebar_enabled and not is_popup %}
+  <button type="button" class="admin-mobile-nav-toggle" id="admin-mobile-nav-toggle"
+          aria-label="{% translate 'Toggle navigation' %}" aria-controls="nav-sidebar"></button>
+{% endif %}
 <h1 id="site-name">
   <a href="{% url 'admin:index' %}">{{ site_header|default:_("Administrasi MIM Gonilan") }}</a>
 </h1>
@@ -24,16 +28,12 @@
 {% block breadcrumbs %}
 <div class="admin-breadcrumb-controls">
   {{ block.super }}
-  {% if is_nav_sidebar_enabled and not is_popup %}
-    <button type="button" class="admin-mobile-nav-toggle" id="admin-mobile-nav-toggle"
-            aria-label="{% translate 'Toggle navigation' %}" aria-controls="nav-sidebar"></button>
-  {% endif %}
 </div>
 {% endblock %}
 
 {% block extrastyle %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'konten/admin.css' %}?v=38">
+<link rel="stylesheet" href="{% static 'konten/admin.css' %}?v=40">
 {% endblock %}
 
 {% block extrabody %}

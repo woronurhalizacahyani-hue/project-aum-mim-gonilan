@@ -322,6 +322,24 @@ body.login .password-reset-link {
   flex: 1 1 auto;
 }
 
+body.change-form .submit-row .admin-cancel-link {
+  margin-left: auto;
+  padding: 10px 15px;
+  border: 1px solid var(--mim-border);
+  border-radius: 7px;
+  background: var(--mim-surface);
+  color: var(--body-fg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+body.change-form .submit-row .admin-cancel-link:hover,
+body.change-form .submit-row .admin-cancel-link:focus-visible {
+  border-color: var(--primary);
+  background: var(--darkened-bg);
+  color: var(--link-fg);
+}
+
 .admin-mobile-nav-toggle {
   display: none;
 }
@@ -455,6 +473,12 @@ body.login .password-reset-link {
 }
 
 @media (max-width: 767px) {
+  #header {
+    position: relative;
+    padding-right: 12px;
+    padding-left: 50px;
+  }
+
   .admin-breadcrumb-controls {
     gap: 6px;
   }
@@ -476,19 +500,25 @@ body.login .password-reset-link {
   }
 
   .admin-mobile-nav-toggle {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    right: auto;
+    left: 10px;
     display: grid;
     box-sizing: border-box;
     width: 30px;
     height: 30px;
     flex: 0 0 30px;
     place-items: center;
-    margin: 0 12px 0 0;
+    margin: 0;
     padding: 0;
     border: 1px solid var(--mim-border);
     border-radius: 6px;
     background: var(--header-bg);
     color: var(--header-color);
     cursor: pointer;
+    transform: translateY(-50%);
   }
 
   .admin-mobile-nav-toggle:hover,
@@ -1401,11 +1431,43 @@ body.app-auth.change-list #result_list tbody tr:hover th {
 @media (max-width: 520px) {
   .dashboard-summary-grid {
     grid-template-columns: minmax(0, 1fr);
+    max-width: 360px;
+    gap: 12px;
   }
 
+  .dashboard-summary-card,
+  .dashboard-summary-card:nth-child(4),
+  .dashboard-summary-card:nth-child(5),
   .dashboard-summary-card:last-child:nth-child(odd) {
     grid-column: auto;
     justify-self: stretch;
+  }
+
+  .dashboard #content-main .dashboard-summary-card:link,
+  .dashboard #content-main .dashboard-summary-card:visited {
+    min-height: 112px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 13px 15px;
+  }
+
+  .dashboard-summary-card-label,
+  .dashboard-summary-card-action {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-summary-card strong {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 27px;
+  }
+
+  .dashboard-summary-card-action {
+    grid-row: 2;
+    justify-self: end;
+    align-self: end;
+    margin: 0;
+    text-align: right;
   }
 }
 

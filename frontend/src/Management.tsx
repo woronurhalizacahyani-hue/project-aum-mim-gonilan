@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ChangeEvent, Dispatch, FormEvent, SetStateAction } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { api } from './client'
 import './management.css'
 
 const tokenKey = 'mim-staff-token'
+const maxCoverSize = 4 * 1024 * 1024
 
 type LoginResponse = { token: string }
 type Message = {
@@ -16,12 +17,36 @@ type Message = {
   waktu_kirim: string
   sudah_dibaca: boolean
 }
-type RequestError = Error & { status?: number }
+type News = {
+  id: number
+  judul: string
+  slug: string
+  ringkasan: string
+  isi: string
+  gambar_sampul: string | null
+  tanggal_terbit: string
+  status: 'draf' | 'terbit'
+}
+type RequestError = Error & { status?: number; fields?: Record<string, unknown> }
+type NewsFields = Omit<News, 'id' | 'gambar_sampul'>
 
 function authorizedApi<T>(path: string, token: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers)
   headers.set('Authorization', `Token ${token}`)
   return api(path, { ...options, headers }) as Promise<T>
+}
+
+function fieldError(cause: unknown, field: string) {
+  const value = (cause as RequestError)?.fields?.[field]
+  if (Array.isArray(value)) return value.join(' ')
+  return typeof value === 'string' ? value : ''
+}
+
+function nonFieldError(cause: unknown) {
+  const fields = (cause as RequestError)?.fields
+  const value = fields?.detail ?? fields?.non_field_errors
+  if (Array.isArray(value)) return value.join(' ')
+  return typeof value === 'string' ? value : ''
 }
 
 function MasukPengurus() {
@@ -61,7 +86,7 @@ function MasukPengurus() {
   return <section className="management-login">
     <span className="eyebrow"><i/>Area pengurus</span>
     <h1>Masuk pengurus</h1>
-    <p>Gunakan akun pengurus untuk melihat pesan masuk.</p>
+    <p>Masuk untuk mengelola berita dan pesan dari pengunjung.</p>
     {notice && <p className="management-notice" role="status">{notice}</p>}
     <form onSubmit={signIn}>
       <label>Nama pengguna
@@ -84,41 +109,45 @@ function formatSentAt(value: string) {
   })
 }
 
-function PesanMasuk() {
-  const navigate = useNavigate()
-  const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey) || '')
-  const [messages, setMessages] = useState<Message[]>([])
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
-  const [actionError, setActionError] = useState('')
+function formatNewsDate(value: string) {
+  return new Date(`${value}T12:00:00`).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  })
+}
+
+function todayForInput() {
+  const today = new Date()
+  today.setMinutes(today.getMinutes() - today.getTimezoneOffset())
+  return today.toISOString().slice(0, 10)
+}
+
+function newestFirst(items: News[]) {
+  return [...items].sort((a, b) => b.tanggal_terbit.localeCompare(a.tanggal_terbit) || b.id - a.id)
+}
+
+function MessagesPanel({
+  token,
+  messages,
+  setMessages,
+  loading,
+  loadError,
+  retry,
+  onUnauthorized,
+}: {
+  token: string
+  messages: Message[]
+  setMessages: Dispatch<SetStateAction<Message[]>>
+  loading: boolean
+  loadError: string
+  retry: () => void
+  onUnauthorized: () => void
+}) {
   const [pendingId, setPendingId] = useState<number | null>(null)
-  const [retry, setRetry] = useState(0)
+  const [actionError, setActionError] = useState('')
   const unreadCount = messages.filter(message => !message.sudah_dibaca).length
-
-  useEffect(() => {
-    if (!token) return
-    let active = true
-    setLoading(true)
-    setLoadError('')
-    authorizedApi<Message[]>('kelola/pesan/', token)
-      .then(result => {
-        if (!Array.isArray(result)) throw new Error('Format daftar pesan tidak sesuai.')
-        if (active) setMessages(result)
-      })
-      .catch(cause => {
-        const requestError = cause as RequestError
-        if (requestError.status === 401) {
-          sessionStorage.removeItem(tokenKey)
-          if (active) setToken('')
-        } else if (active) {
-          setLoadError('Pesan gagal dimuat. Periksa koneksi lalu coba lagi.')
-        }
-      })
-      .finally(() => active && setLoading(false))
-    return () => { active = false }
-  }, [token, retry])
-
-  if (!token) return <Navigate to="/masuk" replace/>
 
   async function markAsRead(message: Message) {
     setPendingId(message.id)
@@ -131,24 +160,368 @@ function PesanMasuk() {
       })
       setMessages(current => current.map(item => item.id === message.id ? { ...item, sudah_dibaca: true } : item))
     } catch (cause) {
-      const requestError = cause as RequestError
-      if (requestError.status === 401) {
-        sessionStorage.removeItem(tokenKey)
-        setToken('')
-      } else {
-        setActionError('Status pesan gagal diperbarui. Coba lagi.')
-      }
+      if ((cause as RequestError).status === 401) onUnauthorized()
+      else setActionError('Status pesan gagal diperbarui. Coba lagi.')
     } finally {
       setPendingId(null)
     }
   }
+
+  return <section className="management-panel" id="panel-pesan" role="tabpanel" aria-labelledby="tab-pesan">
+    <div className="management-panel-heading">
+      <div>
+        <h2>Pesan masuk</h2>
+        <p>Pesan dari formulir kontak. Isinya hanya bisa dibaca dan ditandai sudah dibaca.</p>
+      </div>
+      <div className="management-count"><strong>{unreadCount}</strong><span>belum dibaca</span></div>
+    </div>
+    {actionError && <p className="management-error" role="alert">{actionError}</p>}
+    {loading && <p className="management-loading" role="status">Memuat pesan masuk…</p>}
+    {!loading && loadError && <div className="management-error-box" role="alert">
+      <p>{loadError}</p>
+      <button type="button" onClick={retry}>Coba lagi</button>
+    </div>}
+    {!loading && !loadError && messages.length === 0 && <p className="empty">Belum ada pesan masuk.</p>}
+    {!loading && !loadError && messages.length > 0 && <div className="management-messages">
+      {messages.map(message => <article
+        className={`management-message${message.sudah_dibaca ? '' : ' management-message--unread'}`}
+        key={message.id}
+      >
+        <div className="management-message-heading">
+          <div>
+            <h3>{message.subjek}</h3>
+            <p className="management-sender">{message.nama} · <a href={`mailto:${message.email}`}>{message.email}</a></p>
+          </div>
+          <span className={`management-badge${message.sudah_dibaca ? ' management-badge--read' : ''}`}>
+            {message.sudah_dibaca ? 'Sudah dibaca' : 'Belum dibaca'}
+          </span>
+        </div>
+        <p className="management-message-date">{formatSentAt(message.waktu_kirim)}</p>
+        <p className="management-message-body">{message.pesan}</p>
+        {!message.sudah_dibaca && <button
+          className="management-read-button"
+          type="button"
+          disabled={pendingId === message.id}
+          onClick={() => markAsRead(message)}
+        >
+          {pendingId === message.id ? 'Menyimpan…' : 'Tandai sudah dibaca'}
+        </button>}
+      </article>)}
+    </div>}
+  </section>
+}
+
+function NewsEditor({
+  token,
+  initial,
+  onCancel,
+  onSaved,
+  onUnauthorized,
+}: {
+  token: string
+  initial: News | null
+  onCancel: () => void
+  onSaved: (item: News, wasEditing: boolean) => void
+  onUnauthorized: () => void
+}) {
+  const [fields, setFields] = useState<NewsFields>(() => ({
+    judul: initial?.judul ?? '',
+    slug: initial?.slug ?? '',
+    ringkasan: initial?.ringkasan ?? '',
+    isi: initial?.isi ?? '',
+    tanggal_terbit: initial?.tanggal_terbit ?? todayForInput(),
+    status: initial?.status ?? 'draf',
+  }))
+  const [cover, setCover] = useState<File>()
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  function updateField<Field extends keyof NewsFields>(field: Field, value: NewsFields[Field]) {
+    setFields(current => ({ ...current, [field]: value }))
+    setErrors(current => ({ ...current, [field]: '' }))
+  }
+
+  function chooseCover(event: ChangeEvent<HTMLInputElement>) {
+    const selected = event.currentTarget.files?.[0]
+    setCover(selected)
+    setErrors(current => ({ ...current, gambar_sampul: '' }))
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setErrors({})
+    setError('')
+
+    if (cover && cover.size > maxCoverSize) {
+      setErrors({ gambar_sampul: 'Ukuran gambar maksimal 4 MB.' })
+      setSaving(false)
+      return
+    }
+
+    const body = new FormData()
+    body.append('judul', fields.judul.trim())
+    body.append('slug', fields.slug.trim())
+    body.append('ringkasan', fields.ringkasan.trim())
+    body.append('isi', fields.isi.trim())
+    body.append('tanggal_terbit', fields.tanggal_terbit)
+    body.append('status', fields.status)
+    if (cover) body.append('gambar_sampul', cover)
+
+    try {
+      const result = await authorizedApi<News>(
+        initial ? `kelola/berita/${initial.id}/` : 'kelola/berita/',
+        token,
+        { method: initial ? 'PATCH' : 'POST', body },
+      )
+      onSaved(result, Boolean(initial))
+    } catch (cause) {
+      if ((cause as RequestError).status === 401) {
+        onUnauthorized()
+      } else {
+        const fieldNames = ['judul', 'slug', 'ringkasan', 'isi', 'tanggal_terbit', 'status', 'gambar_sampul']
+        const nextErrors: Record<string, string> = {}
+        for (const field of fieldNames) {
+          const message = fieldError(cause, field)
+          if (message) nextErrors[field] = message
+        }
+        setErrors(nextErrors)
+        setError(nonFieldError(cause) || (Object.keys(nextErrors).length
+          ? ''
+          : 'Berita gagal disimpan. Periksa koneksi lalu coba lagi.'))
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <section className="management-editor" aria-labelledby="news-editor-title">
+    <div className="management-editor-heading">
+      <div>
+        <span className="management-kicker">{initial ? 'Ubah berita' : 'Berita baru'}</span>
+        <h3 id="news-editor-title">{initial ? 'Perbarui berita' : 'Tulis berita'}</h3>
+      </div>
+      <button className="management-secondary" type="button" onClick={onCancel}>Batal</button>
+    </div>
+    <form className="management-news-form" onSubmit={save}>
+      <label>Judul berita
+        <input required value={fields.judul} onChange={event => updateField('judul', event.target.value)} aria-invalid={Boolean(errors.judul)}/>
+        {errors.judul && <small className="management-field-error">{errors.judul}</small>}
+      </label>
+      <label>Slug URL <span className="management-optional">opsional</span>
+        <input value={fields.slug} onChange={event => updateField('slug', event.target.value)} aria-invalid={Boolean(errors.slug)}/>
+        <small className="management-help">Kosongkan untuk dibuat otomatis dari judul.</small>
+        {errors.slug && <small className="management-field-error">{errors.slug}</small>}
+      </label>
+      <label>Ringkasan
+        <textarea rows={3} value={fields.ringkasan} onChange={event => updateField('ringkasan', event.target.value)} aria-invalid={Boolean(errors.ringkasan)}/>
+        {errors.ringkasan && <small className="management-field-error">{errors.ringkasan}</small>}
+      </label>
+      <label>Isi berita
+        <textarea rows={8} value={fields.isi} onChange={event => updateField('isi', event.target.value)} aria-invalid={Boolean(errors.isi)}/>
+        {errors.isi && <small className="management-field-error">{errors.isi}</small>}
+      </label>
+      <div className="management-form-row">
+        <label>Tanggal terbit
+          <input type="date" required value={fields.tanggal_terbit} onChange={event => updateField('tanggal_terbit', event.target.value)} aria-invalid={Boolean(errors.tanggal_terbit)}/>
+          {errors.tanggal_terbit && <small className="management-field-error">{errors.tanggal_terbit}</small>}
+        </label>
+        <label>Status
+          <select value={fields.status} onChange={event => updateField('status', event.target.value as NewsFields['status'])} aria-invalid={Boolean(errors.status)}>
+            <option value="draf">Draf</option>
+            <option value="terbit">Terbit</option>
+          </select>
+          {errors.status && <small className="management-field-error">{errors.status}</small>}
+        </label>
+      </div>
+      <label>Gambar sampul <span className="management-optional">opsional</span>
+        <input type="file" accept="image/*" onChange={chooseCover} aria-invalid={Boolean(errors.gambar_sampul)}/>
+        <small className="management-help">Maksimal 4 MB. Jika tidak memilih gambar baru, sampul yang ada tetap dipakai.</small>
+        {cover && <small className="management-help">Dipilih: {cover.name}</small>}
+        {!cover && initial?.gambar_sampul && <small className="management-help">Sampul saat ini: <a href={initial.gambar_sampul} target="_blank" rel="noreferrer">lihat gambar</a></small>}
+        {errors.gambar_sampul && <small className="management-field-error">{errors.gambar_sampul}</small>}
+      </label>
+      {error && <p className="management-error" role="alert">{error}</p>}
+      <div className="management-form-actions">
+        <button type="submit" disabled={saving}>{saving ? 'Menyimpan…' : initial ? 'Simpan perubahan' : 'Simpan berita'}</button>
+        <button className="management-secondary" type="button" onClick={onCancel} disabled={saving}>Batal</button>
+      </div>
+    </form>
+  </section>
+}
+
+function NewsPanel({
+  token,
+  news,
+  setNews,
+  loading,
+  loadError,
+  retry,
+  onUnauthorized,
+}: {
+  token: string
+  news: News[]
+  setNews: Dispatch<SetStateAction<News[]>>
+  loading: boolean
+  loadError: string
+  retry: () => void
+  onUnauthorized: () => void
+}) {
+  const [editing, setEditing] = useState<News | null | undefined>(undefined)
+  const [pendingDelete, setPendingDelete] = useState<number | null>(null)
+  const [actionError, setActionError] = useState('')
+  const [notice, setNotice] = useState('')
+  const publishedCount = news.filter(item => item.status === 'terbit').length
+  const draftCount = news.length - publishedCount
+
+  function saveNews(item: News, wasEditing: boolean) {
+    setNews(current => newestFirst([...current.filter(existing => existing.id !== item.id), item]))
+    setEditing(undefined)
+    setActionError('')
+    setNotice(wasEditing ? 'Perubahan berita sudah disimpan.' : 'Berita baru sudah disimpan.')
+  }
+
+  async function deleteNews(item: News) {
+    if (!window.confirm(`Hapus berita “${item.judul}”?`)) return
+    setPendingDelete(item.id)
+    setActionError('')
+    setNotice('')
+    try {
+      await authorizedApi(`kelola/berita/${item.id}/`, token, { method: 'DELETE' })
+      setNews(current => current.filter(existing => existing.id !== item.id))
+      setNotice('Berita sudah dihapus.')
+      if (editing?.id === item.id) setEditing(undefined)
+    } catch (cause) {
+      if ((cause as RequestError).status === 401) onUnauthorized()
+      else setActionError('Berita gagal dihapus. Coba lagi.')
+    } finally {
+      setPendingDelete(null)
+    }
+  }
+
+  return <section className="management-panel" id="panel-berita" role="tabpanel" aria-labelledby="tab-berita">
+    <div className="management-panel-heading">
+      <div>
+        <h2>Pengaturan berita</h2>
+        <p>Tambah, ubah, terbitkan, atau hapus berita. Draf juga tersimpan di sini.</p>
+      </div>
+      <button type="button" onClick={() => { setNotice(''); setEditing(null) }}>Tambah berita</button>
+    </div>
+    <div className="management-news-summary" aria-live="polite">
+      <span><strong>{news.length}</strong> semua berita</span>
+      <span><strong>{publishedCount}</strong> terbit</span>
+      <span><strong>{draftCount}</strong> draf</span>
+    </div>
+    {notice && <p className="management-notice" role="status">{notice}</p>}
+    {actionError && <p className="management-error" role="alert">{actionError}</p>}
+    {editing !== undefined && <NewsEditor
+      key={editing?.id ?? 'new'}
+      token={token}
+      initial={editing}
+      onCancel={() => setEditing(undefined)}
+      onSaved={saveNews}
+      onUnauthorized={onUnauthorized}
+    />}
+    {loading && <p className="management-loading" role="status">Memuat berita…</p>}
+    {!loading && loadError && <div className="management-error-box" role="alert">
+      <p>{loadError}</p>
+      <button type="button" onClick={retry}>Coba lagi</button>
+    </div>}
+    {!loading && !loadError && news.length === 0 && <p className="empty">Belum ada berita. Tambahkan berita pertama untuk website.</p>}
+    {!loading && !loadError && news.length > 0 && <div className="management-news-list">
+      {newestFirst(news).map(item => <article className="management-news-item" key={item.id}>
+        {item.gambar_sampul
+          ? <img className="management-news-cover" src={item.gambar_sampul} alt="" loading="lazy"/>
+          : <div className="management-news-cover management-news-cover--empty" aria-hidden="true">Tanpa gambar</div>}
+        <div className="management-news-content">
+          <div className="management-news-title-row">
+            <div>
+              <h3>{item.judul}</h3>
+              <p className="management-news-slug">/{item.slug}</p>
+            </div>
+            <span className={`management-badge${item.status === 'terbit' ? ' management-badge--published' : ' management-badge--draft'}`}>
+              {item.status === 'terbit' ? 'Terbit' : 'Draf'}
+            </span>
+          </div>
+          <p className="management-news-date">Tanggal terbit: {formatNewsDate(item.tanggal_terbit)}</p>
+          {item.ringkasan && <p className="management-news-summary-text">{item.ringkasan}</p>}
+          <div className="management-news-actions">
+            <button className="management-secondary" type="button" onClick={() => { setNotice(''); setEditing(item) }}>Ubah</button>
+            <button className="management-danger" type="button" disabled={pendingDelete === item.id} onClick={() => deleteNews(item)}>
+              {pendingDelete === item.id ? 'Menghapus…' : 'Hapus'}
+            </button>
+          </div>
+        </div>
+      </article>)}
+    </div>}
+  </section>
+}
+
+function PesanMasuk() {
+  const navigate = useNavigate()
+  const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey) || '')
+  const [activeTab, setActiveTab] = useState<'berita' | 'pesan'>('berita')
+  const [messages, setMessages] = useState<Message[]>([])
+  const [news, setNews] = useState<News[]>([])
+  const [messagesLoading, setMessagesLoading] = useState(true)
+  const [newsLoading, setNewsLoading] = useState(true)
+  const [messagesError, setMessagesError] = useState('')
+  const [newsError, setNewsError] = useState('')
+  const [messagesRetry, setMessagesRetry] = useState(0)
+  const [newsRetry, setNewsRetry] = useState(0)
+  const unreadCount = messages.filter(message => !message.sudah_dibaca).length
+  const draftCount = news.filter(item => item.status === 'draf').length
+
+  function expireSession() {
+    sessionStorage.removeItem(tokenKey)
+    setToken('')
+  }
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    setNewsLoading(true)
+    setNewsError('')
+    authorizedApi<News[]>('kelola/berita/', token)
+      .then(result => {
+        if (!Array.isArray(result)) throw new Error('Format daftar berita tidak sesuai.')
+        if (active) setNews(newestFirst(result))
+      })
+      .catch(cause => {
+        if ((cause as RequestError).status === 401) expireSession()
+        else if (active) setNewsError('Berita gagal dimuat. Periksa koneksi lalu coba lagi.')
+      })
+      .finally(() => active && setNewsLoading(false))
+    return () => { active = false }
+  }, [token, newsRetry])
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    setMessagesLoading(true)
+    setMessagesError('')
+    authorizedApi<Message[]>('kelola/pesan/', token)
+      .then(result => {
+        if (!Array.isArray(result)) throw new Error('Format daftar pesan tidak sesuai.')
+        if (active) setMessages(result)
+      })
+      .catch(cause => {
+        if ((cause as RequestError).status === 401) expireSession()
+        else if (active) setMessagesError('Pesan gagal dimuat. Periksa koneksi lalu coba lagi.')
+      })
+      .finally(() => active && setMessagesLoading(false))
+    return () => { active = false }
+  }, [token, messagesRetry])
+
+  if (!token) return <Navigate to="/masuk" replace/>
 
   async function signOut() {
     let notice = ''
     try {
       await authorizedApi('auth/logout/', token, { method: 'POST' })
     } catch {
-      notice = 'Sesi di perangkat ini sudah ditutup, tetapi server tidak dapat mengonfirmasi pencabutan token.'
+      notice = 'Sesi lokal sudah ditutup, tetapi server tidak dapat mengonfirmasi pencabutan token.'
     } finally {
       sessionStorage.removeItem(tokenKey)
       setToken('')
@@ -160,50 +533,56 @@ function PesanMasuk() {
     <div className="management-heading">
       <div>
         <span className="eyebrow"><i/>Area pengurus</span>
-        <h1>Pesan masuk</h1>
-        <p>Periksa pesan yang dikirim melalui halaman kontak madrasah.</p>
+        <h1>Dashboard pengurus</h1>
+        <p>Kelola berita yang tampil di website dan periksa pesan dari pengunjung.</p>
       </div>
-      <button className="management-logout" onClick={signOut}>Keluar</button>
+      <button className="management-logout" type="button" onClick={signOut}>Keluar</button>
     </div>
 
-    <div className="management-summary" aria-live="polite">
-      <strong>{unreadCount}</strong>
-      <span>pesan belum dibaca</span>
+    <div className="management-tabs" role="tablist" aria-label="Pengelolaan konten">
+      <button
+        id="tab-berita"
+        role="tab"
+        aria-selected={activeTab === 'berita'}
+        aria-controls="panel-berita"
+        className={activeTab === 'berita' ? 'is-active' : ''}
+        type="button"
+        onClick={() => setActiveTab('berita')}
+      >Berita <span>{news.length}</span></button>
+      <button
+        id="tab-pesan"
+        role="tab"
+        aria-selected={activeTab === 'pesan'}
+        aria-controls="panel-pesan"
+        className={activeTab === 'pesan' ? 'is-active' : ''}
+        type="button"
+        onClick={() => setActiveTab('pesan')}
+      >Pesan masuk <span>{unreadCount}</span></button>
+      {draftCount > 0 && <span className="management-tab-note">{draftCount} draf berita</span>}
     </div>
 
-    {actionError && <p className="management-error" role="alert">{actionError}</p>}
-    {loading && <p role="status">Memuat pesan masuk…</p>}
-    {!loading && loadError && <div className="management-error-box" role="alert">
-      <p>{loadError}</p>
-      <button onClick={() => setRetry(value => value + 1)}>Coba lagi</button>
-    </div>}
-    {!loading && !loadError && messages.length === 0 && <p className="empty">Belum ada pesan masuk.</p>}
-
-    {!loading && !loadError && messages.length > 0 && <div className="management-messages">
-      {messages.map(message => <article
-        className={`management-message${message.sudah_dibaca ? '' : ' management-message--unread'}`}
-        key={message.id}
-      >
-        <div className="management-message-heading">
-          <div>
-            <h2>{message.subjek}</h2>
-            <p className="management-sender">{message.nama} · <a href={`mailto:${message.email}`}>{message.email}</a></p>
-          </div>
-          <span className={`management-badge${message.sudah_dibaca ? ' management-badge--read' : ''}`}>
-            {message.sudah_dibaca ? 'Sudah dibaca' : 'Belum dibaca'}
-          </span>
-        </div>
-        <p className="management-message-date">{formatSentAt(message.waktu_kirim)}</p>
-        <p className="management-message-body">{message.pesan}</p>
-        {!message.sudah_dibaca && <button
-          className="management-read-button"
-          disabled={pendingId === message.id}
-          onClick={() => markAsRead(message)}
-        >
-          {pendingId === message.id ? 'Menyimpan…' : 'Tandai sudah dibaca'}
-        </button>}
-      </article>)}
-    </div>}
+    <div hidden={activeTab !== 'berita'}>
+      <NewsPanel
+          token={token}
+          news={news}
+          setNews={setNews}
+          loading={newsLoading}
+          loadError={newsError}
+          retry={() => setNewsRetry(value => value + 1)}
+          onUnauthorized={expireSession}
+        />
+    </div>
+    <div hidden={activeTab !== 'pesan'}>
+      <MessagesPanel
+        token={token}
+        messages={messages}
+        setMessages={setMessages}
+        loading={messagesLoading}
+        loadError={messagesError}
+        retry={() => setMessagesRetry(value => value + 1)}
+        onUnauthorized={expireSession}
+      />
+    </div>
   </section>
 }
 
