@@ -9,6 +9,7 @@ import { Contact } from './Forms'
 import { MasukPengurus, PesanMasuk } from './Management'
 import { parseOperatingHours } from './operatingHours'
 import RunningText, { type Spmb } from './RunningText'
+import BackendStartup from './BackendStartup'
 const menu=[['/','Beranda'],['/profil','Profil'],['/pengurus','Pengurus'],['/layanan','Program'],['/berita','Berita'],['/agenda','Agenda'],['/kontak','Kontak']]
 const logo='/muhammadiyah.svg'
 function newsCardPhoto(item: Item) {
@@ -786,4 +787,4 @@ function Layout(){
     </ProfileContext.Provider>
   )
 }
-export default function App(){return <BrowserRouter><Layout/></BrowserRouter>}
+export default function App(){return <BrowserRouter><Layout/><BackendStartup/></BrowserRouter>}

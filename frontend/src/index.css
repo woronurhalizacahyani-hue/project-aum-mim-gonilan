@@ -2220,6 +2220,93 @@ footer > small {
 }
 .theme-toggle:hover { background: var(--surface); border-color: var(--link); }
 .theme-toggle svg { width: 20px; height: 20px; }
+
+.backend-startup {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 24px;
+  background: var(--background);
+  animation: backend-startup-in .3s ease-out both;
+}
+.backend-startup__glow {
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgb(8 117 168 / 12%), transparent 38%),
+    radial-gradient(ellipse at 15% 85%, rgb(242 201 76 / 10%), transparent 35%);
+}
+.backend-startup__card {
+  position: relative;
+  width: min(460px, 100%);
+  padding: clamp(30px, 7vw, 52px) clamp(24px, 7vw, 56px) 30px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 24px 70px rgb(7 32 54 / 12%);
+  text-align: center;
+}
+.backend-startup__logo {
+  width: 96px;
+  height: 112px;
+  margin: -8px auto 6px;
+  object-fit: contain;
+}
+.backend-startup__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .13em;
+}
+.backend-startup__eyebrow i {
+  width: 23px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+.backend-startup__spinner {
+  width: 44px;
+  height: 44px;
+  margin: 24px auto 16px;
+  border: 3px solid var(--line);
+  border-top-color: var(--blue);
+  border-right-color: var(--gold);
+  border-radius: 50%;
+  animation: backend-startup-spin .85s linear infinite;
+}
+.backend-startup__card h1 {
+  margin: 0 0 9px;
+  font-size: clamp(1.35rem, 5vw, 1.7rem);
+}
+.backend-startup__card p {
+  min-height: 3.3em;
+  color: var(--body-copy);
+  font-size: .95rem;
+}
+.backend-startup__card small {
+  color: var(--muted);
+  font-size: .7rem;
+  letter-spacing: .11em;
+}
+@keyframes backend-startup-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes backend-startup-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backend-startup,
+  .backend-startup__spinner { animation: none; }
+  .backend-startup__spinner { border-color: var(--blue) var(--gold) var(--gold) var(--blue); }
+}
 @media (max-width: 820px) {
   .bar { gap: 8px; }
   .bar .toggle { margin-left: auto; }
