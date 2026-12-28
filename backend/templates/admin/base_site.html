@@ -19,6 +19,10 @@
 {% block userlinks %}
 {% if site_url %}<a href="{{ site_url }}">{% translate 'Lihat situs' %}</a>{% endif %}
 {% if user.is_active and user.is_staff %}
+  <form class="admin-header-logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button class="admin-header-logout" type="submit">{% translate 'Keluar' %}</button>
+  </form>
   {% url 'django-admindocs-docroot' as docsroot %}
   {% if docsroot %} / <a href="{{ docsroot }}">{% translate 'Dokumentasi' %}</a>{% endif %}
 {% endif %}
@@ -33,7 +37,7 @@
 
 {% block extrastyle %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'konten/admin.css' %}?v=43">
+<link rel="stylesheet" href="{% static 'konten/admin.css' %}?v=44">
 {% endblock %}
 
 {% block extrabody %}

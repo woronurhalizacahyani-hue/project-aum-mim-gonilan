@@ -1,7 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useLocation } from 'react-router-dom'
 import { getStartupRequestPending, subscribeStartupRequest } from './client'
 
 export default function BackendStartup() {
+  const { pathname } = useLocation()
+  const isManagementRoute = pathname === '/masuk' || pathname === '/kelola'
+  const isLocalEnvironment = import.meta.env.DEV || ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
   const pending = useSyncExternalStore(subscribeStartupRequest, getStartupRequestPending, () => false)
   const [visible, setVisible] = useState(false)
   const [longWait, setLongWait] = useState(false)
@@ -21,7 +25,7 @@ export default function BackendStartup() {
     }
   }, [pending])
 
-  if (!visible) return null
+  if (isManagementRoute || isLocalEnvironment || !visible) return null
 
   return <div className="backend-startup" role="status" aria-live="polite" aria-atomic="true">
     <div className="backend-startup__glow" aria-hidden="true"/>

@@ -114,7 +114,7 @@ export function Contact() {
           </div>
           <Field name="subjek" label="Subjek" errors={errors} />
           <Field name="pesan" label="Pesan" type="area" errors={errors} />
-          <button type="submit" disabled={busy}>{busy ? 'Mengirim...' : 'Kirim Pesan →'}</button>
+          <button type="submit" disabled={busy}>{busy ? 'Mengirim...' : 'Kirim Pesan'}</button>
           <p className="contact-status" role="status">{status}</p>
         </form>
       </div>

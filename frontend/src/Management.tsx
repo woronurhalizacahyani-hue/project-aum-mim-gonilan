@@ -120,7 +120,7 @@ function formatSentAt(value: string) {
 function formatNewsDate(value: string) {
   return new Date(`${value}T12:00:00`).toLocaleDateString('id-ID', {
     day: 'numeric',
-    month: 'long',
+    month: 'short',
     year: 'numeric',
     timeZone: 'Asia/Jakarta',
   })
@@ -418,12 +418,14 @@ function NewsPanel({
         <h2>Pengaturan berita</h2>
         <p>Berita dan draf madrasah sesuai hak aksesmu.</p>
       </div>
-      {access.add_berita && <button type="button" onClick={() => { setNotice(''); setEditing(null) }}>Tambah berita</button>}
     </div>
     {access.view_berita && <div className="management-news-summary" aria-live="polite">
       <span><strong>{news.length}</strong> semua berita</span>
       <span><strong>{publishedCount}</strong> terbit</span>
       <span><strong>{draftCount}</strong> draf</span>
+    </div>}
+    {access.add_berita && <div className="management-news-toolbar">
+      <button type="button" onClick={() => { setNotice(''); setEditing(null) }}>+ Tambah berita</button>
     </div>}
     {notice && <p className="management-notice" role="status">{notice}</p>}
     {actionError && <p className="management-error" role="alert">{actionError}</p>}
@@ -441,31 +443,50 @@ function NewsPanel({
       <button type="button" onClick={retry}>Coba lagi</button>
     </div>}
     {access.view_berita && !loading && !loadError && news.length === 0 && <p className="empty">Belum ada berita.</p>}
-    {!loading && !loadError && news.length > 0 && <div className="management-news-list">
-      {newestFirst(news).map(item => <article className="management-news-item" key={item.id}>
-        {item.gambar_sampul
-          ? <img className="management-news-cover" src={item.gambar_sampul} alt="" loading="lazy"/>
-          : <div className="management-news-cover management-news-cover--empty" aria-hidden="true">Tanpa gambar</div>}
-        <div className="management-news-content">
-          <div className="management-news-title-row">
-            <div>
-              <h3>{item.judul}</h3>
-              <p className="management-news-slug">/{item.slug}</p>
-            </div>
-            <span className={`management-badge${item.status === 'terbit' ? ' management-badge--published' : ' management-badge--draft'}`}>
-              {item.status === 'terbit' ? 'Terbit' : 'Draf'}
-            </span>
-          </div>
-          <p className="management-news-date">Tanggal terbit: {formatNewsDate(item.tanggal_terbit)}</p>
-          {item.ringkasan && <p className="management-news-summary-text">{item.ringkasan}</p>}
-          <div className="management-news-actions">
-            {access.change_berita && <button className="management-secondary" type="button" onClick={() => { setNotice(''); setEditing(item) }}>Ubah</button>}
-            {access.delete_berita && <button className="management-danger" type="button" disabled={pendingDelete === item.id} onClick={() => deleteNews(item)}>
-              {pendingDelete === item.id ? 'Menghapus…' : 'Hapus'}
-            </button>}
-          </div>
-        </div>
-      </article>)}
+    {!loading && !loadError && news.length > 0 && <div className="management-news-table-wrap" role="region" aria-label="Tabel berita" tabIndex={0}>
+      <p className="management-table-hint">Geser tabel ke samping untuk melihat semua kolom.</p>
+      <table className="management-news-table">
+        <caption className="management-visually-hidden">Daftar berita dan draf yang dapat dikelola</caption>
+        <thead>
+          <tr>
+            <th scope="col">Sampul</th>
+            <th scope="col">Judul berita</th>
+            <th scope="col">Tanggal publikasi</th>
+            <th scope="col">Status</th>
+            <th scope="col">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {newestFirst(news).map(item => <tr key={item.id}>
+            <td>
+              {item.gambar_sampul
+                ? <img className="management-news-thumb" src={item.gambar_sampul} alt="" loading="lazy"/>
+                : <span className="management-news-thumb management-news-thumb--empty">Tanpa sampul</span>}
+            </td>
+            <td>
+              <div className="management-news-table-title">
+                <strong>{item.judul}</strong>
+                <span>/{item.slug}</span>
+              </div>
+            </td>
+            <td className="management-news-table-date">{formatNewsDate(item.tanggal_terbit)}</td>
+            <td>
+              <span className={`management-news-status management-news-status--${item.status}`}>
+                {item.status === 'terbit' ? 'Terbit' : 'Draf'}
+              </span>
+            </td>
+            <td>
+              <div className="management-news-table-actions">
+                {access.change_berita && <button className="management-table-action" type="button" onClick={() => { setNotice(''); setEditing(item) }}>Ubah</button>}
+                {access.delete_berita && <button className="management-table-action management-table-action--danger" type="button" disabled={pendingDelete === item.id} onClick={() => deleteNews(item)}>
+                  {pendingDelete === item.id ? 'Menghapus…' : 'Hapus'}
+                </button>}
+                {!access.change_berita && !access.delete_berita && <span className="management-table-no-actions">—</span>}
+              </div>
+            </td>
+          </tr>)}
+        </tbody>
+      </table>
     </div>}
   </section>
 }

@@ -126,6 +126,29 @@ button, input, select, textarea {
   color: var(--accent);
 }
 
+#user-tools .admin-header-logout-form {
+  display: inline;
+  margin: 0 6px;
+}
+
+#user-tools .admin-header-logout {
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#user-tools .admin-header-logout:hover {
+  background: transparent;
+  color: var(--accent);
+}
+
 body.login {
   background: linear-gradient(180deg, var(--mim-login-glow) 0, var(--body-bg) 300px);
 }
@@ -417,8 +440,7 @@ body.change-form .submit-row .admin-cancel-link:focus-visible {
   border-top: 1px solid var(--hairline-color);
 }
 
-.admin-sidebar-account-actions a,
-.admin-sidebar-account-actions button {
+.admin-sidebar-account-actions a {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -434,17 +456,8 @@ body.change-form .submit-row .admin-cancel-link:focus-visible {
   cursor: pointer;
 }
 
-.admin-sidebar-account-actions a:hover,
-.admin-sidebar-account-actions button:hover {
+.admin-sidebar-account-actions a:hover {
   background: var(--mim-login-glow);
-}
-
-.admin-sidebar-account-actions .admin-sidebar-logout {
-  color: var(--error-fg);
-}
-
-.admin-sidebar-account-actions .admin-sidebar-logout:hover {
-  background: color-mix(in srgb, var(--error-fg) 10%, transparent);
 }
 
 #nav-sidebar #nav-filter {

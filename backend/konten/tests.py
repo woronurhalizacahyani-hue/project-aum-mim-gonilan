@@ -224,6 +224,8 @@ class MadrasahTests(APITestCase):
         self.assertContains(response, "/static/konten/admin.css")
         self.assertTrue(settings.FRONTEND_URL.startswith(("http://", "https://")))
         self.assertContains(response, f'href="{settings.FRONTEND_URL}">Lihat situs</a>')
+        self.assertContains(response, 'class="admin-header-logout"')
+        self.assertNotContains(response, 'class="admin-sidebar-logout"')
         self.assertContains(response, "Administrasi MIM Gonilan")
         self.assertContains(response, 'id="dashboard-summary-title">Ringkasan Konten</h2>')
         self.assertContains(response, f'data-summary-value="{Berita.objects.count()}"')

@@ -111,7 +111,7 @@ function Footer(){
     <small>Website ini dibuat untuk tugas kuliah Pemrograman Web berbasis Framework, bukan website resmi MIM Gonilan. <a href="https://commons.wikimedia.org/wiki/File:Muhammadiyah.svg">Logo Muhammadiyah: K. H. Siradj Dahlan, vektor oleh Hibensis, via Wikimedia Commons, lisensi CC BY-SA 4.0.</a> Sumber foto berita Rangers Bumi: <a href="https://rapmafm-ukm.ums.ac.id/">RAPMA FM UMS</a>.</small>
   </footer>
 }
-function Heading({label,title,to}:{label?:string,title:string,to?:string}){return <div className="heading"><div>{label&&<span className="eyebrow">{label}</span>}<h2>{title}</h2></div>{to&&<Link to={to}>Lihat semua →</Link>}</div>}
+function Heading({label,title,to}:{label?:string,title:string,to?:string}){return <div className="heading"><div>{label&&<span className="eyebrow">{label}</span>}<h2>{title}</h2></div>{to&&<Link to={to}>Lihat semua</Link>}</div>}
 function Extracurricular(){
   return <Data<Item[]> path="ekstrakurikuler/">{items => items.length ? (
     <section className="extracurricular-section">
@@ -125,7 +125,7 @@ function Extracurricular(){
     </section>
   ) : null}</Data>
 }
-function Cards({items,kind}:{items:Item[],kind:string}){return items.length?<div className={`cards ${kind==='berita'?'news-cards':kind==='layanan'?'layanan-cards':''}`}>{items.map(i=>kind==='berita'?<Link className="card news-card" key={i.id} to={'/'+kind+'/'+i.slug}>{newsCardPhoto(i) && <img src={newsCardPhoto(i)} loading="lazy" decoding="async" alt={i.judul||i.nama}/>}<div className="news-card-content"><small>{date(i.tanggal_terbit)}</small><h3>{i.judul||i.nama}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></div></Link>:<Link className="card" key={i.id} to={'/'+kind+'/'+i.slug}>{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt={i.nama||i.judul}/>}<small>Program madrasah</small><h3>{i.nama||i.judul}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></Link>)}</div>:<p className="empty">Belum ada {kind} yang tersedia.</p>}
+function Cards({items,kind}:{items:Item[],kind:string}){return items.length?<div className={`cards ${kind==='berita'?'news-cards':kind==='layanan'?'layanan-cards':''}`}>{items.map(i=>kind==='berita'?<Link className="card news-card" key={i.id} to={'/'+kind+'/'+i.slug}>{newsCardPhoto(i) && <img src={newsCardPhoto(i)} loading="lazy" decoding="async" alt={i.judul||i.nama}/>}<div className="news-card-content"><small>{date(i.tanggal_terbit)}</small><h3>{i.judul||i.nama}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya</b></div></Link>:<Link className="card" key={i.id} to={'/'+kind+'/'+i.slug}>{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt={i.nama||i.judul}/>}<small>Program madrasah</small><h3>{i.nama||i.judul}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya</b></Link>)}</div>:<p className="empty">Belum ada {kind} yang tersedia.</p>}
 type Agenda = {id:number, nama:string, waktu_mulai:string, ada_jam:boolean, tempat:string, keterangan:string}
 const agendaTime = new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Jakarta'})
 function Events({past=false,limit}:{past?:boolean,limit?:number}){return <Data<Agenda[]> path={'agenda/?waktu='+(past?'selesai':'akan-datang')}>{rows=>rows.length?<div className="agenda-grid">{rows.slice(0,limit).map(i=><article className="agenda-card" key={i.id}>
@@ -179,8 +179,8 @@ function Home(){
           </h1>
           {profile?.tagline && <p className="home-tagline">{profile.tagline}</p>}
           <div className="home-hero-actions">
-            <Link className="button" to="/profil">Kenali madrasah <span>→</span></Link>
-            <Link className="button home-secondary-button" to="/layanan">Lihat program <span>→</span></Link>
+            <Link className="button" to="/profil">Kenali madrasah</Link>
+            <Link className="button home-secondary-button" to="/layanan">Lihat program</Link>
           </div>
         </div>
         <figure><img src={profile?.gambar_utama||'/ilustrasi-madrasah.webp'} alt={profile?.gambar_utama?'Madrasah':'Ilustrasi lingkungan madrasah'}/><figcaption>Gonilan, Kartasura <span>Jawa Tengah</span></figcaption></figure>
@@ -391,11 +391,11 @@ type OrgMember = {
 function Pengurus() {
   const {data}=useProfile()
   const orgNodeIntervalMs = 480
-  const orgLineDurationMs = 420
   return <Data<OrgMember[]> path="pengurus/">{items => {
     let nodeOrder = 0
     const nextNodeDelay = () => nodeOrder++ * orgNodeIntervalMs
-    const nextLineDelay = () => Math.max(0, nodeOrder * orgNodeIntervalMs - orgLineDurationMs)
+    const nextLineDelay = () => (nodeOrder + 1) * orgNodeIntervalMs
+    const nodeGroupEndDelay = (count: number) => (nodeOrder + count) * orgNodeIntervalMs
     const membersAt = (level: number) => items
       .filter(item => item.tingkat === level)
       .sort((a, b) => a.urutan - b.urutan || a.id - b.id)
@@ -442,7 +442,8 @@ function Pengurus() {
                 </div>}
                 {membersAt(2).length > 0 && <>
                   <OrgConnector level={1} delay={nextLineDelay()}/>
-                  <div className="org-row org-row--pairs" data-level={2}>
+                  <div className="org-row org-row--pairs" data-level={2}
+                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(2).length)}ms` }}>
                     {membersAt(2).map((member, index) => <Fragment key={member.id}>
                       {index > 0 && <OrgConnector level={2} delay={nextLineDelay()} orientation="horizontal"/>}
                       {renderNode(member)}
@@ -451,7 +452,8 @@ function Pengurus() {
                 </>}
                 {membersAt(3).length > 0 && <>
                   <OrgConnector level={2} delay={nextLineDelay()}/>
-                  <div className="org-row org-row--side" data-level={3}>
+                  <div className="org-row org-row--side" data-level={3}
+                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(3).length)}ms` }}>
                     {membersAt(3).map((member, index) => renderNode(
                       member,
                       index === 0 ? 'org-node--main' : index === 1 ? 'org-node--aside' : '',
@@ -461,7 +463,8 @@ function Pengurus() {
                 </>}
                 {membersAt(4).length > 0 && <>
                   <OrgConnector level={3} delay={nextLineDelay()}/>
-                  <div className="org-row org-row--pairs" data-level={4}>
+                  <div className="org-row org-row--pairs" data-level={4}
+                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(4).length)}ms` }}>
                     {membersAt(4).map((member, index) => <Fragment key={member.id}>
                       {index > 0 && <OrgConnector level={4} delay={nextLineDelay()} orientation="horizontal"/>}
                       {renderNode(member)}
@@ -475,7 +478,8 @@ function Pengurus() {
                 {membersAt(6).length > 0 && <>
                   <OrgConnector level={5} delay={nextLineDelay()}/>
                   <div className="org-branch-grid org-branch-grid--five" data-level={6}
-                    style={{ gridTemplateColumns: `repeat(${membersAt(6).length}, minmax(0, 1fr))` }}>
+                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(6).length)}ms`,
+                      gridTemplateColumns: `repeat(${membersAt(6).length}, minmax(0, 1fr))` }}>
                     {membersAt(6).map(member => <div className="org-branch-item" key={member.id}>
                       <OrgConnector level={6} delay={nextLineDelay()}/>
                       {renderNode(member)}
@@ -489,7 +493,8 @@ function Pengurus() {
                 {membersAt(8).length > 0 && <>
                   <OrgConnector level={7} delay={nextLineDelay()} className="org-connector--branch-gap"/>
                   <div className="org-branch-grid org-branch-grid--seven" data-level={8}
-                    style={{ gridTemplateColumns: `repeat(${membersAt(8).length}, minmax(0, 1fr))` }}>
+                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(8).length)}ms`,
+                      gridTemplateColumns: `repeat(${membersAt(8).length}, minmax(0, 1fr))` }}>
                     {membersAt(8).map(member => <div className="org-branch-item" key={member.id}>
                       <OrgConnector level={8} delay={nextLineDelay()}/>
                       {renderNode(member)}
@@ -498,9 +503,10 @@ function Pengurus() {
                 </>}
                 {membersAt(9).length > 0 && <>
                   <OrgConnector level={8} delay={nextLineDelay()}/>
-                  <div className="org-row org-row--guard" data-level={9}>
+                  <div className="org-row org-row--guard" data-level={9}
+                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(9).length)}ms` }}>
                     {membersAt(9).map((member, index) => renderNode(member, index === 0 ? 'org-node--aside' : ''))}
-                    {membersAt(9).length > 1 && <OrgConnector level={9} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>}
+                    <OrgConnector level={9} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>
                   </div>
                 </>}
                 {membersAt(10).length > 0 && <>
@@ -523,13 +529,13 @@ function Pager({page,total,set}: {page:number,total:number,set:(page:number)=>vo
     [1,'…',page-1,page,page+1,'…',pages]
   return <nav className="pager" aria-label="Navigasi halaman berita">
     <button className="pager-arrow" disabled={page<=1} onClick={()=>setPage(page-1)} aria-label="Halaman sebelumnya">
-      <span aria-hidden="true">«</span>
+      Sebelumnya
     </button>
     {numbers.map((number,index)=>typeof number==='number'?
       <button key={number} className={number===page?'pager-number active':'pager-number'} aria-current={number===page?'page':undefined} onClick={()=>setPage(number)}>{number}</button>:
       <span className="pager-ellipsis" key={`ellipsis-${index}`}>…</span>)}
     <button className="pager-arrow" disabled={page>=pages} onClick={()=>setPage(page+1)} aria-label="Halaman berikutnya">
-      <span aria-hidden="true">»</span>
+      Berikutnya
     </button>
   </nav>
 }
@@ -576,7 +582,7 @@ function NewsPhoto({preview, original, title}: {preview: string, original: strin
 function Detail({kind}:{kind:string}){const {slug}=useParams();return <Data<Item> detail path={kind+'/'+slug+'/'}>{i=>{
   const photo = i.gambar_artikel || i.gambar || i.gambar_sampul
   return <div className={`detail-layout ${kind==='berita'?'detail-layout--news':kind==='layanan'?'detail-layout--program':''}`}>
-    <article className="article"><Meta name={i.judul||i.nama} description={i.ringkasan}/><Link to={'/'+kind}>← Semua {kind}</Link><h1>{i.judul||i.nama}</h1>{i.tanggal_terbit&&<p className="article-published"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>Dipublikasikan :</strong> {date(i.tanggal_terbit)}</p>}<div className="article-photo">{photo && (kind === 'berita'
+    <article className="article"><Meta name={i.judul||i.nama} description={i.ringkasan}/><Link to={'/'+kind}>Semua {kind}</Link><h1>{i.judul||i.nama}</h1>{i.tanggal_terbit&&<p className="article-published"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>Dipublikasikan :</strong> {date(i.tanggal_terbit)}</p>}<div className="article-photo">{photo && (kind === 'berita'
       ? <NewsPhoto preview={photo} original={i.gambar_sampul || i.gambar || photo} title={i.judul}/>
       : <img src={photo} decoding="async" alt={i.nama}/>)}</div><p>{i.isi||i.deskripsi}</p></article>
     {kind==='berita' && <aside className="recent-news" aria-labelledby="recent-news-heading">
@@ -588,7 +594,7 @@ function Detail({kind}:{kind:string}){const {slug}=useParams();return <Data<Item
             <div>
               <time dateTime={x.tanggal_terbit}>{date(x.tanggal_terbit)}</time>
               <h3 title={x.judul}>{x.judul}</h3>
-              <span className="recent-news-read">Baca <span aria-hidden="true">→</span></span>
+              <span className="recent-news-read">Baca</span>
             </div>
           </Link>
         )}
@@ -745,7 +751,7 @@ function Layout(){
                 </button>
               )}
           </div>
-          {spmb.tautan_daftar && <a className="button ppdb-modal-action" href={spmb.tautan_daftar} target="_blank" rel="noreferrer">{spmb.teks_tombol || "Selengkapnya"} <span>→</span></a>}
+          {spmb.tautan_daftar && <a className="button ppdb-modal-action" href={spmb.tautan_daftar} target="_blank" rel="noreferrer">{spmb.teks_tombol || "Selengkapnya"}</a>}
         </section>
       </div>}
       <main key={animateEntry ? menuPath : 'default'}

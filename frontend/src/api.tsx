@@ -10,7 +10,7 @@ export type News = { results:Item[], next:string|null, previous:string|null, cou
 export function Missing(){
   return <section>
     <Meta name="404 – Halaman tidak ditemukan" description="Halaman yang kamu cari tidak ditemukan. Kembali ke beranda MI Muhammadiyah Gonilan."/>
-    <h1>Halaman tidak ditemukan</h1><Link to="/">Kembali ke beranda →</Link>
+    <h1>Halaman tidak ditemukan</h1><Link to="/">Kembali ke beranda</Link>
   </section>
 }
 
