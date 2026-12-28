@@ -121,7 +121,7 @@ textarea:focus-visible, select:focus-visible {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: url("/mim-gonilan-background.jpg") center 42% / cover no-repeat;
+  background: url("/papan-nama-mim.jpeg") center 42% / cover no-repeat;
   border-bottom: 1px solid var(--line);
 }
 .hero::before {
@@ -134,8 +134,8 @@ textarea:focus-visible, select:focus-visible {
       rgba(7, 32, 54, .94) 0%,
       rgba(7, 32, 54, .88) 24%,
       rgba(8, 70, 105, .68) 47%,
-      rgba(8, 70, 105, .27) 68%,
-      rgba(8, 70, 105, .08) 100%);
+      rgba(8, 60, 90, .34) 68%,
+      rgba(7, 32, 54, .22) 100%);
 }
 .hero::after {
   content: "";
@@ -318,7 +318,13 @@ h1, h2, h3 { font-weight: 700; }
   border-radius: 0;
   background: transparent;
 }
-.ppdb-modal-brochure.is-active img { height: auto; }
+.ppdb-modal-single, .ppdb-modal-brochure.is-active img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 76dvh;
+  object-fit: contain;
+}
 .ppdb-modal-brochure.is-active {
   position: relative;
   display: block;
@@ -1266,7 +1272,7 @@ footer > small {
   .foot .footer-logos .footer-mim-logo { width: 87px; height: 87px; }
   .foot .footer-logos .footer-muhammadiyah-logo { width: 72px; height: 72px; }
   .hero {
-    background: url("/mim-gonilan-background.jpg") 58% center / cover no-repeat;
+    background: url("/papan-nama-mim.jpeg") 58% center / cover no-repeat;
   }
   .hero::before {
     background: linear-gradient(90deg, rgba(7,32,54,.91), rgba(7,32,54,.58));

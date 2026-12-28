@@ -20,8 +20,11 @@ services:
         required: false
     environment:
       LOCAL_COMPOSE: "1"
+      # Simpan unggahan lokal di volume media meski .env memuat kredensial produksi.
+      AWS_S3_ENDPOINT_URL: ""
       DEBUG: "True"
       ALLOWED_HOSTS: localhost,127.0.0.1
+      FRONTEND_URL: http://localhost:3000/
       CORS_ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       DATABASE_URL: postgresql://mim@db:5432/mim
     depends_on:

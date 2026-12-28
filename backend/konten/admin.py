@@ -1,11 +1,16 @@
 from django import forms
+from django.conf import settings
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
 from django.db import models
+from django.http import HttpResponseBadRequest, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.html import format_html
 from . import models as m
 
+admin.site.site_url = settings.FRONTEND_URL
 admin.site.site_header = "Administrasi MIM Gonilan"
 admin.site.site_title = "Admin MIM Gonilan"
 admin.site.index_title = "Pengelolaan Konten Madrasah"
@@ -103,15 +108,37 @@ class AgendaAdminForm(KontenFormMixin, forms.ModelForm):
         fields = "__all__"
 
 
-class AdminEditToggleMixin:
-    class Media:
-        js = [f"{static('konten/admin-edit-toggle.js')}?v=3"]
+class EditLinkMixin:
 
     @admin.display(description="Aksi", empty_value="")
     def edit_link(self, obj):
         opts = self.model._meta
         url = reverse(f"admin:{opts.app_label}_{opts.model_name}_change", args=[obj.pk])
         return format_html('<a class="admin-action-pill" href="{}">Ubah</a>', url)
+
+
+class AdminEditToggleMixin(EditLinkMixin):
+    class Media:
+        js = [f"{static('konten/admin-edit-toggle.js')}?v=3"]
+
+
+class ContentActionsMixin(AdminEditToggleMixin):
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+
+        @admin.display(description="Aksi")
+        def edit_link(obj):
+            edit = self.edit_link(obj) if self.has_change_permission(request, obj) else ""
+            if not self.has_delete_permission(request, obj):
+                return edit
+            url = reverse(f"admin:konten_{self.model._meta.model_name}_delete", args=[obj.pk])
+            return format_html(
+                '<span class="content-actions">{}'
+                '<a class="admin-action-pill content-delete" href="{}" aria-label="Hapus {}">Hapus</a></span>',
+                edit, url, obj,
+            )
+
+        return [edit_link if field == "edit_link" else field for field in columns]
 
 
 class YearDropdownMixin:
@@ -146,8 +173,77 @@ class ProfilAdmin(AdminEditToggleMixin, admin.ModelAdmin):
         return False
 
 
+@admin.register(m.PengumumanSPMB)
+class PengumumanSPMBAdmin(EditLinkMixin, admin.ModelAdmin):
+    switches = {"teks_aktif": "Teks berjalan", "popup_aktif": "Pop-up brosur"}
+    list_display = ["__str__", "teks_aktif", "popup_aktif", "edit_link"]
+
+    def get_list_display(self, request):
+        if not self.has_change_permission(request):
+            return ["__str__", *self.switches]
+
+        def switch(field, label):
+            @admin.display(description=label)
+            def render(obj):
+                active = getattr(obj, field)
+                return format_html(
+                    '<button class="info-switch" type="submit" role="switch" '
+                    'aria-label="{}" aria-checked="{}" name="{}" value="{}">'
+                    '<span aria-hidden="true"></span>{}</button>',
+                    label, str(active).lower(), field, int(not active),
+                    "Aktif" if active else "Nonaktif",
+                )
+            render.__name__ = f"switch_{field}"
+            return render
+
+        return ["__str__", *(switch(k, v) for k, v in self.switches.items()), "edit_link"]
+
+    def changelist_view(self, request, extra_context=None):
+        if request.method != "POST":
+            return super().changelist_view(request, extra_context)
+        obj = get_object_or_404(self.get_queryset(request), pk=1)
+        if not self.has_change_permission(request, obj):
+            raise PermissionDenied
+        fields = self.switches.keys() & request.POST.keys()
+        if len(fields) != 1:
+            return HttpResponseBadRequest()
+        field = fields.pop()
+        if request.POST.get(field) not in ("0", "1"):
+            return HttpResponseBadRequest()
+        active = request.POST[field] == "1"
+        setattr(obj, field, active)
+        obj.save(update_fields=[field])
+        message = f"{self.switches[field]} {'diaktifkan' if active else 'dinonaktifkan'}."
+        self.log_change(request, obj, message)
+        self.message_user(request, message)
+        return HttpResponseRedirect(request.get_full_path())
+
+    fieldsets = [
+        ("Info penting", {"fields": ("teks_aktif", "teks")}),
+        ("Brosur", {
+            "fields": ("popup_aktif", "brosur_1", "brosur_2"),
+            "description": "Unggah satu atau dua gambar. Hapus gambar kedua jika hanya ingin menampilkan satu.",
+        }),
+        ("Tautan", {"fields": ("tautan_daftar", "teks_tombol", "tautan_kontak")}),
+    ]
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        if obj and obj.brosur_bawaan and "brosur_1" in form.base_fields:
+            form.base_fields["brosur_1"].help_text = (
+                "Dua brosur bawaan masih digunakan. Unggahan pertama menggantikan keduanya."
+            )
+        return form
+
+    def has_add_permission(self, request):
+        return super().has_add_permission(request) and not m.PengumumanSPMB.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(m.Berita)
-class BeritaAdmin(YearDropdownMixin, AdminEditToggleMixin, admin.ModelAdmin):
+class BeritaAdmin(YearDropdownMixin, ContentActionsMixin, admin.ModelAdmin):
     form = BeritaAdminForm
     list_display = ["judul", "tanggal_terbit", "status", "edit_link"]
     list_display_links = ["judul"]
@@ -159,7 +255,7 @@ class BeritaAdmin(YearDropdownMixin, AdminEditToggleMixin, admin.ModelAdmin):
 
 
 @admin.register(m.Layanan)
-class LayananAdmin(AdminEditToggleMixin, admin.ModelAdmin):
+class LayananAdmin(ContentActionsMixin, admin.ModelAdmin):
     form = LayananAdminForm
     list_display = ["nama", "urutan", "edit_link"]
     list_display_links = ["nama"]
@@ -205,15 +301,13 @@ class PengurusAdmin(AdminEditToggleMixin, admin.ModelAdmin):
 
 
 @admin.register(m.Agenda)
-class AgendaAdmin(YearDropdownMixin, AdminEditToggleMixin, admin.ModelAdmin):
+class AgendaAdmin(YearDropdownMixin, ContentActionsMixin, admin.ModelAdmin):
     form = AgendaAdminForm
     list_display = ["nama", "waktu_mulai", "tempat", "edit_link"]
     list_display_links = ["nama"]
     search_fields = ["nama", "tempat"]
     date_hierarchy = "waktu_mulai"
     actions = None
-
-
 @admin.register(m.Pesan)
 class PesanAdmin(admin.ModelAdmin):
     list_display = ["subjek", "nama", "email", "waktu_kirim", "status_baca"]

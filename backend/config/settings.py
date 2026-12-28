@@ -20,6 +20,9 @@ def env_list(name):
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+FRONTEND_URL = os.getenv("FRONTEND_URL") or (
+    "http://localhost:5173/" if DEBUG else "https://mim-gonilan.chy.web.id/"
+)
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 
 INSTALLED_APPS = [

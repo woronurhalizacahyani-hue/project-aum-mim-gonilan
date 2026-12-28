@@ -1524,6 +1524,61 @@ body.app-konten.change-list #result_list td.field-edit_link {
   text-align: center;
 }
 
+body:is(.model-agenda, .model-berita, .model-layanan) .column-edit_link {
+  width: 144px;
+}
+
+.content-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+body.app-konten.change-list #result_list .admin-action-pill.content-delete {
+  color: var(--delete-button-fg, #fff);
+  background: var(--delete-button-bg, #ba2121);
+  border-color: transparent;
+}
+
+body.app-konten.change-list #result_list .admin-action-pill.content-delete:hover {
+  background: var(--delete-button-hover-bg, #a41515);
+}
+
+#result_list .info-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--body-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.info-switch span {
+  display: flex;
+  align-items: center;
+  width: 46px;
+  height: 26px;
+  border-radius: 99px;
+  background: #bd3038;
+}
+
+.info-switch span::before {
+  content: "";
+  margin-left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #0003;
+}
+
+.info-switch[aria-checked="true"] span { background: #138047; }
+.info-switch[aria-checked="true"] span::before { transform: translateX(20px); }
+.info-switch:focus-visible { outline: 2px solid var(--link-fg); outline-offset: 3px; }
+
 body.app-konten.model-pengurus.change-list #result_list {
   width: 100%;
   max-width: 1000px;

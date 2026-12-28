@@ -1,5 +1,6 @@
 from django.utils import timezone
 from django.db import models
+from django.core.validators import URLValidator
 from django.utils.text import slugify
 
 from .news_images import prepare_news_images
@@ -27,7 +28,14 @@ class Profil(models.Model):
     telepon = models.TextField(blank=True)
     email = models.EmailField()
     jam_layanan = models.TextField(blank=True)
-    gambar_utama = models.ImageField(upload_to='konten/', blank=True)
+    gambar_utama = models.ImageField(
+        "Foto halaman Profil", upload_to="konten/", blank=True,
+        help_text="Kosongkan untuk memakai foto bawaan halaman Profil.",
+    )
+    foto_beranda = models.ImageField(
+        "Foto latar Beranda", upload_to="konten/beranda/", blank=True,
+        help_text="Gunakan foto mendatar. Kosongkan untuk memakai latar bawaan.",
+    )
     angka_1_label = models.TextField(blank=True)
     angka_1_nilai = models.TextField(blank=True)
     angka_2_label = models.TextField(blank=True)
@@ -41,6 +49,44 @@ class Profil(models.Model):
 
     def __str__(self):
         return self.nama
+
+
+class PengumumanSPMB(models.Model):
+    class Meta:
+        verbose_name = verbose_name_plural = "Info Penting"
+
+    teks_aktif = models.BooleanField("Aktifkan teks berjalan", default=False)
+    teks = models.TextField("Isi teks berjalan", blank=True, max_length=500)
+    popup_aktif = models.BooleanField(
+        "Aktifkan pop-up brosur", default=False,
+        help_text="Jika dinonaktifkan, tautan Lihat Brosur juga disembunyikan.",
+    )
+    brosur_1 = models.ImageField("Brosur pertama", upload_to="konten/spmb/", blank=True)
+    brosur_2 = models.ImageField("Brosur kedua (opsional)", upload_to="konten/spmb/", blank=True)
+    brosur_bawaan = models.BooleanField(default=False, editable=False)
+    tautan_daftar = models.URLField(
+        "Tautan utama", blank=True, max_length=1000,
+        validators=[URLValidator(schemes=["https", "http"])],
+        help_text="Masukkan alamat halaman tujuan. Kosongkan untuk menyembunyikan tombol di teks berjalan dan pop-up.",
+    )
+    teks_tombol = models.CharField(
+        "Teks tombol", max_length=40, blank=True,
+        help_text="Misalnya Lihat Jadwal atau Baca Pengumuman. Jika kosong, tombol bertuliskan Selengkapnya.",
+    )
+    tautan_kontak = models.URLField(
+        "Tautan WhatsApp", blank=True, max_length=500,
+        validators=[URLValidator(schemes=["https", "http"])],
+        help_text="Kosongkan untuk menyembunyikan Hubungi Kami.",
+    )
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        if self.brosur_1 or self.brosur_2:
+            self.brosur_bawaan = False
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return "Info Penting"
 
 
 class Pengurus(models.Model):

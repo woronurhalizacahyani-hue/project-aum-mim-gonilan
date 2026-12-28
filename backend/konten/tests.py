@@ -2,6 +2,7 @@ from datetime import timedelta
 from tempfile import TemporaryDirectory
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib import admin as django_admin
 from django.contrib.auth.models import Permission
@@ -75,6 +76,24 @@ class MadrasahTests(APITestCase):
             article.refresh_from_db()
             self.assertTrue(article.gambar_kartu.storage.exists(article.gambar_kartu.name))
 
+    def test_seeded_news_includes_cover_and_previews(self):
+        cases = [
+            ("semarak-class-meeting-mim-gonilan-2026", "2026-12-27", 5),
+            ("mim-gonilan-bersama-fkg-ums-gelar-edukasi-kesehatan-gigi-dan-mulut", "2026-11-16", 4),
+        ]
+        for slug, date, paragraphs in cases:
+            with self.subTest(slug=slug):
+                article = Berita.objects.get(slug=slug)
+                self.assertEqual(article.status, "terbit")
+                self.assertEqual(article.tanggal_terbit.isoformat(), date)
+                self.assertEqual(len(article.isi.split("\n\n")), paragraphs)
+                images = [article.gambar_sampul, article.gambar_kartu, article.gambar_artikel]
+                for image in images:
+                    self.assertTrue(image.storage.exists(image.name))
+                call_command("seed_data", verbosity=0)
+                again = Berita.objects.get(slug=slug)
+                self.assertEqual([again.gambar_sampul, again.gambar_kartu, again.gambar_artikel], images)
+
     def test_hidden_news(self):
         today = timezone.localdate()
         for status, day in [("draf", today), ("terbit", today + timedelta(days=1))]:
@@ -117,6 +136,8 @@ class MadrasahTests(APITestCase):
         self.assertContains(response, 'src="/static/konten/logo-kecil.png"')
         self.assertContains(response, 'alt="Logo MIM Gonilan"')
         self.assertContains(response, "/static/konten/admin.css")
+        self.assertTrue(settings.FRONTEND_URL.startswith(("http://", "https://")))
+        self.assertContains(response, f'href="{settings.FRONTEND_URL}">Lihat situs</a>')
         self.assertContains(response, "Administrasi MIM Gonilan")
         self.assertContains(response, 'id="dashboard-summary-title">Ringkasan Konten</h2>')
         self.assertContains(response, f'data-summary-value="{Berita.objects.count()}"')
@@ -240,6 +261,38 @@ class MadrasahTests(APITestCase):
         self.assertContains(response, ">Ubah</a>")
         self.assertContains(response, 'class="admin-year-filter"')
         self.assertNotContains(response, 'class="action-checkbox"')
+
+        delete_url = f"/admin/konten/agenda/{agenda.pk}/delete/"
+        self.assertContains(response, f'href="{delete_url}"')
+        self.assertContains(response, ">Hapus</a>")
+        confirmation = self.client.get(delete_url)
+        self.assertContains(confirmation, agenda.nama)
+        self.assertTrue(Agenda.objects.filter(pk=agenda.pk).exists())
+        self.client.post(delete_url, {"post": "yes"})
+        self.assertFalse(Agenda.objects.filter(pk=agenda.pk).exists())
+
+    def test_agenda_editor_without_delete_permission(self):
+        editor = get_user_model().objects.create_user(username="editor", is_staff=True)
+        editor.user_permissions.add(Permission.objects.get(codename="change_agenda"))
+        self.client.force_login(editor)
+        agenda = Agenda.objects.create(nama="Agenda uji", waktu_mulai=timezone.now())
+        response = self.client.get("/admin/konten/agenda/")
+        self.assertContains(response, ">Ubah</a>")
+        self.assertNotContains(response, ">Hapus</a>")
+        self.assertEqual(self.client.get(f"/admin/konten/agenda/{agenda.pk}/delete/").status_code, 403)
+
+    def test_news_and_service_delete_links_open_confirmation(self):
+        self.client.force_login(get_user_model().objects.create_superuser(username="manager"))
+        for model in (Berita, Layanan):
+            obj = model.objects.first()
+            path = f"/admin/konten/{model._meta.model_name}/"
+            listing = self.client.get(path)
+            self.assertContains(listing, ">Ubah</a>")
+            self.assertContains(listing, ">Hapus</a>")
+            url = f"{path}{obj.pk}/delete/"
+            self.assertContains(listing, f'href="{url}"')
+            self.assertEqual(self.client.get(url).status_code, 200)
+            self.assertTrue(model.objects.filter(pk=obj.pk).exists())
 
     def test_content_changelists_share_the_simple_list_layout(self):
         user = get_user_model().objects.create_user(
@@ -496,3 +549,105 @@ class MadrasahTests(APITestCase):
             self.client.credentials(HTTP_AUTHORIZATION="Token " + Token.objects.create(user=user).key)
             response = self.client.post("/api/kelola/berita/", {"judul": "Artikel baru", "tanggal_terbit": "2026-12-01"})
             self.assertEqual(response.status_code, status)
+
+
+class PengumumanTests(APITestCase):
+    def setUp(self):
+        from .models import PengumumanSPMB
+
+        self.info = PengumumanSPMB.objects.get(pk=1)
+        cache.clear()
+
+    def test_main_link_and_label(self):
+        self.client.force_login(get_user_model().objects.create_superuser(username="editor"))
+        url = "/admin/konten/pengumumanspmb/1/change/"
+        self.assertContains(self.client.get(url), "Tautan utama")
+        self.assertEqual(self.client.get("/api/spmb/").data["teks_tombol"], "Daftar Sekarang")
+        target = "https://example.org/jadwal"
+        for label, expected in [("Lihat Jadwal", "Lihat Jadwal"), ("", "Selengkapnya")]:
+            response = self.client.post(url, {
+                "teks_aktif": "on", "teks": "Jadwal kegiatan", "popup_aktif": "on",
+                "tautan_daftar": target, "teks_tombol": label,
+            })
+            self.assertEqual(response.status_code, 302)
+            data = self.client.get("/api/spmb/").data
+            self.assertEqual(data["teks_tombol"], expected)
+            self.assertEqual(data["tautan_daftar"], target)
+
+    @override_settings(FRONTEND_URL="https://example.org/")
+    def test_visibility_is_independent(self):
+        url = "/api/spmb/"
+        self.assertEqual(self.client.get(url).data["brosur"], ["https://example.org/brosur-ppdb.jpg", "https://example.org/brosur-mim.jpg"])
+        self.info.teks_aktif = False
+        self.info.save()
+        result = self.client.get(url).data
+        self.assertEqual(result["teks"], "")
+        self.assertEqual(len(result["brosur"]), 2)
+        self.info.teks_aktif = True
+        self.info.teks = "Pendaftaran ditutup"
+        self.info.popup_aktif = False
+        self.info.tautan_daftar = ""
+        self.info.save()
+        result = self.client.get(url).data
+        self.assertEqual(result["teks"], self.info.teks)
+        self.assertEqual(result["brosur"], [])
+        self.assertEqual(result["tautan_daftar"], "")
+        self.assertEqual(self.client.post(url, {}).status_code, 405)
+
+    def test_admin_upload_and_clear(self):
+        from pathlib import Path
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(get_user_model().objects.create_superuser(username="editor"))
+        url = "/admin/konten/pengumumanspmb/1/change/"
+        self.assertContains(self.client.get(url), "Dua brosur bawaan")
+        listing = self.client.get("/admin/konten/pengumumanspmb/")
+        self.assertContains(listing, "Info Penting")
+        self.assertNotContains(listing, "Pengumuman SPMB")
+        image = Path(__file__).with_name("seed_assets").joinpath("berita-rapma.jpg").read_bytes()
+        with TemporaryDirectory() as directory, override_settings(
+            MEDIA_ROOT=directory,
+            STORAGES={
+                "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+                "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+            },
+        ):
+            for number in [1, 2]:
+                file = SimpleUploadedFile(f"poster{number}.jpg", image, content_type="image/jpeg")
+                response = self.client.post(url, {"popup_aktif": "on", f"brosur_{number}": file})
+                self.assertEqual(response.status_code, 302)
+                posters = self.client.get("/api/spmb/").data["brosur"]
+                self.assertEqual(len(posters), number)
+                self.assertTrue(posters[-1].endswith(f"/konten/spmb/poster{number}.jpg"))
+            self.client.post(url, {"popup_aktif": "on", "brosur_1-clear": "on", "brosur_2-clear": "on"})
+            self.assertEqual(self.client.get("/api/spmb/").data["brosur"], [])
+
+    def test_independent_profile_photos(self):
+        profile = Profil.objects.create(nama="Madrasah", foto_beranda="konten/hero.jpg", gambar_utama="konten/profil.jpg")
+        result = self.client.get("/api/profil/").data
+        self.assertTrue(result["foto_beranda"].endswith(profile.foto_beranda.name))
+        self.assertTrue(result["gambar_utama"].endswith(profile.gambar_utama.name))
+
+
+    def test_switches_save_independently(self):
+        self.client.force_login(get_user_model().objects.create_superuser(username="manager"))
+        url = "/admin/konten/pengumumanspmb/"
+        listing = self.client.get(url)
+        self.assertContains(listing, 'role="switch"', count=2)
+        self.assertContains(listing, ">Ubah</a>")
+        for field in ["teks_aktif", "popup_aktif"]:
+            response = self.client.post(url, {field: "0"}, follow=True)
+            self.assertContains(response, f'aria-checked="false" name="{field}" value="1"')
+            self.info.refresh_from_db()
+            self.assertFalse(getattr(self.info, field))
+            self.assertNotEqual(self.info.teks_aktif, self.info.popup_aktif)
+            self.assertRedirects(self.client.post(url, {field: "1"}), url)
+        self.assertEqual(self.client.post(url, {"teks": "oops"}).status_code, 400)
+
+    def test_read_only_cannot_switch(self):
+        viewer = get_user_model().objects.create_user(username="viewer", is_staff=True)
+        viewer.user_permissions.add(Permission.objects.get(codename="view_pengumumanspmb"))
+        self.client.force_login(viewer)
+        url = "/admin/konten/pengumumanspmb/"
+        self.assertNotContains(self.client.get(url), 'role="switch"')
+        self.assertEqual(self.client.post(url, {"popup_aktif": "0"}).status_code, 403)

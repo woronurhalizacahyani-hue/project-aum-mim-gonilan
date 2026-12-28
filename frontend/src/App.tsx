@@ -6,7 +6,8 @@ import type {Item,News} from './api'
 import { Contact } from './Forms'
 import { MasukPengurus, PesanMasuk } from './Management'
 import { parseOperatingHours } from './operatingHours'
-import RunningText from './RunningText'
+import RunningText, { type Spmb } from './RunningText'
+import { api } from './client'
 const menu=[['/','Beranda'],['/profil','Profil'],['/pengurus','Pengurus'],['/layanan','Program'],['/berita','Berita'],['/agenda','Agenda'],['/kontak','Kontak']]
 const logo='/muhammadiyah.svg'
 function newsCardPhoto(item: Item) {
@@ -150,8 +151,14 @@ function AnimatedStat({ value }: { value: string }) {
 }
 
 function Home(){
+  const [profile,setProfile]=useState<Item>()
+  useEffect(()=>{
+    let active=true
+    api('profil/').then(data=>{if(active)setProfile(data)}).catch(()=>{/* Keep the default background. */})
+    return ()=>{active=false}
+  },[])
   return <div className="home-page">
-    <div className="hero">
+    <div className="hero" style={profile?.foto_beranda ? {backgroundImage:`url("${profile.foto_beranda}")`} : undefined}>
       <div className="heroin">
         <div className="home-hero-copy">
           <span className="eyebrow"><i/> Pendidikan Muhammadiyah</span>
@@ -166,7 +173,7 @@ function Home(){
             <Link className="button home-secondary-button" to="/layanan">Lihat program <span>→</span></Link>
           </div>
         </div>
-        <figure><Data<Item> path="profil/">{p=><img src={p.gambar_utama||'/ilustrasi-madrasah.webp'} alt={p.gambar_utama?'Madrasah':'Ilustrasi lingkungan madrasah'}/>}</Data><figcaption>Gonilan, Kartasura <span>Jawa Tengah</span></figcaption></figure>
+        <figure><img src={profile?.gambar_utama||'/ilustrasi-madrasah.webp'} alt={profile?.gambar_utama?'Madrasah':'Ilustrasi lingkungan madrasah'}/><figcaption>Gonilan, Kartasura <span>Jawa Tengah</span></figcaption></figure>
       </div>
     </div>
     <div className="wrap">
@@ -670,19 +677,28 @@ function Layout(){
   const [ppdbOpen,setPpdbOpen]=useState(false)
   const [ppdbIndex,setPpdbIndex]=useState(0)
 
+  const [spmb,setSpmb]=useState<Spmb>()
   usePageReveal(path)
 
   useEffect(()=>{
-    if(path!=='/' || sessionStorage.getItem('mim-ppdb-popup-seen')==='1') return
-    sessionStorage.setItem('mim-ppdb-popup-seen','1')
-    setPpdbOpen(true)
-  },[path])
+    const controller=new AbortController()
+    api('spmb/',{signal:controller.signal}).then(setSpmb).catch(()=>{
+      // Keep the site usable without showing outdated announcements.
+    })
+    return ()=>controller.abort()
+  },[])
 
   useEffect(()=>{
-    const openPopup=()=>{setPpdbIndex(0);setPpdbOpen(true)}
-    window.addEventListener('open-spmb-popup',openPopup)
-    return ()=>window.removeEventListener('open-spmb-popup',openPopup)
-  },[])
+    if(path!=='/' || !spmb?.brosur.length) return
+    const key='mim-ppdb-popup-seen'
+    const version=spmb.brosur.map(src=>src.split('?')[0]).join('|')
+    try {
+      if(sessionStorage.getItem(key)===version) return
+      sessionStorage.setItem(key,version)
+    } catch { /* Browser storage may be disabled. */ }
+    setPpdbIndex(0)
+    setPpdbOpen(true)
+  },[path,spmb])
 
   useEffect(()=>{
     if(!ppdbOpen) return
@@ -701,29 +717,28 @@ function Layout(){
   return (
     <>
       <Meta name={title}/>
-      <RunningText/>
+      {spmb?.teks && <RunningText info={spmb} onBrochure={()=>{setPpdbIndex(0);setPpdbOpen(true)}}/>}
       <Header/>
-      {ppdbOpen&&<div className="ppdb-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setPpdbOpen(false)}} role="presentation">
+      {ppdbOpen && spmb && <div className="ppdb-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setPpdbOpen(false)}} role="presentation">
         <section className="ppdb-modal" role="dialog" aria-modal="true" aria-labelledby="ppdb-modal-title">
-          <button className="ppdb-modal-close" type="button" onClick={()=>setPpdbOpen(false)} aria-label="Tutup popup PPDB">×</button>
-          <h2 id="ppdb-modal-title">Penerimaan Peserta Didik Baru</h2>
-          <div className="ppdb-modal-stack" aria-label="Brosur SPMB. Klik poster untuk mengganti brosur.">
-            {[
-              {src:'/brosur-ppdb.jpg',alt:'Brosur SPMB Penerimaan Peserta Didik Baru MIM Gonilan'},
-              {src:'/brosur-mim.jpg',alt:'Brosur profil dan program MIM Gonilan'},
-            ].map((brochure,index)=>
-              <button
-                className={`ppdb-modal-brochure ${ppdbIndex===index?'is-active':'is-rear'} ${index===0?'is-left':'is-right'}`}
-                type="button"
-                key={brochure.src}
-                onClick={()=>setPpdbIndex(current=>current===index?1-index:index)}
-                aria-label={`Tampilkan ${brochure.alt}`}
-              >
-                <img src={brochure.src} alt={brochure.alt}/>
-              </button>
-            )}
+          <button className="ppdb-modal-close" type="button" onClick={()=>setPpdbOpen(false)} aria-label="Tutup brosur">×</button>
+          <h2 id="ppdb-modal-title">Info Penting</h2>
+          <div className="ppdb-modal-stack">
+            {spmb.brosur.length===1
+              ? <img className="ppdb-modal-single" src={spmb.brosur[0]} alt="Brosur madrasah"/>
+              : spmb.brosur.map((src,index)=>
+                <button
+                  className={`ppdb-modal-brochure ${ppdbIndex===index?'is-active':'is-rear'} ${index===0?'is-left':'is-right'}`}
+                  type="button"
+                  key={index}
+                  onClick={()=>setPpdbIndex(1-ppdbIndex)}
+                  aria-label={`Tampilkan brosur ${2-ppdbIndex}`}
+                >
+                  <img src={src} alt={`Brosur madrasah ${index+1}`}/>
+                </button>
+              )}
           </div>
-          <a className="button ppdb-modal-action" href="https://docs.google.com/forms/d/e/1FAIpQLScYrLAME8-cTYdA5yIFcVUCXh22hL_TOBS53xK64KBCmmzZrA/viewform" target="_blank" rel="noreferrer">Daftar Sekarang <span>→</span></a>
+          {spmb.tautan_daftar && <a className="button ppdb-modal-action" href={spmb.tautan_daftar} target="_blank" rel="noreferrer">{spmb.teks_tombol || "Selengkapnya"} <span>→</span></a>}
         </section>
       </div>}
       <main key={animateEntry ? menuPath : 'default'}

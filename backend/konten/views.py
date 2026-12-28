@@ -19,6 +19,14 @@ class Profil(generics.RetrieveAPIView):
         return generics.get_object_or_404(self.queryset, pk=1)
 
 
+class PengumumanSPMB(generics.RetrieveAPIView):
+    serializer_class = s.PengumumanSPMBSerializer
+    queryset = m.PengumumanSPMB.objects.all()
+
+    def get_object(self):
+        return generics.get_object_or_404(self.queryset, pk=1)
+
+
 class Pengurus(viewsets.ReadOnlyModelViewSet):
     queryset = m.Pengurus.objects.order_by("tingkat", "urutan", "pk")
     serializer_class = s.PengurusSerializer
