@@ -27,6 +27,16 @@ class Profil(models.Model):
     alamat = models.TextField(blank=True)
     telepon = models.TextField(blank=True)
     email = models.EmailField()
+    tanggal_berdiri = models.DateField(blank=True, null=True)
+    tautan_peta = models.URLField(
+        "Tautan Google Maps", blank=True, max_length=2000,
+        validators=[URLValidator(schemes=["https", "http"])],
+        help_text="Tautan alamat di Kontak dan footer. Jika kosong, gunakan pencarian lokasi.",
+    )
+    lokasi_peta = models.CharField(
+        "Lokasi peta", blank=True, max_length=300,
+        help_text="Nama tempat atau koordinat untuk peta di Kontak. Jika kosong, gunakan alamat.",
+    )
     jam_layanan = models.TextField(blank=True)
     gambar_utama = models.ImageField(
         "Foto halaman Profil", upload_to="konten/", blank=True,
@@ -198,6 +208,7 @@ class Agenda(models.Model):
 
     nama = models.TextField()
     waktu_mulai = models.DateTimeField()
+    ada_jam = models.BooleanField(default=True, editable=False)
     tempat = models.TextField(blank=True)
     keterangan = models.TextField(blank=True)
 
@@ -227,6 +238,18 @@ class Tautan(models.Model):
     nama = models.TextField()
     url = models.URLField(max_length=500)
     urutan = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return self.nama
+
+
+class Ekstrakurikuler(models.Model):
+    nama = models.CharField(max_length=150, unique=True)
+    urutan = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name_plural = "Ekstrakurikuler"
+        ordering = ["urutan", "pk"]
 
     def __str__(self):
         return self.nama

@@ -1,13 +1,14 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { Data, Meta, Missing } from './api'
+import { Data, LoadStatus, Meta, Missing, ProfileData } from './api'
+import { ProfileContext, useProfile, mapLinks } from './profile'
+import { useData } from './client'
 import type {Item,News} from './api'
 import { Contact } from './Forms'
 import { MasukPengurus, PesanMasuk } from './Management'
 import { parseOperatingHours } from './operatingHours'
 import RunningText, { type Spmb } from './RunningText'
-import { api } from './client'
 const menu=[['/','Beranda'],['/profil','Profil'],['/pengurus','Pengurus'],['/layanan','Program'],['/berita','Berita'],['/agenda','Agenda'],['/kontak','Kontak']]
 const logo='/muhammadiyah.svg'
 function newsCardPhoto(item: Item) {
@@ -65,8 +66,10 @@ function HeaderLogo() {
   </svg>
 }
 function Header(){
+  const {data}=useProfile()
+  const brand=data?.nama_singkat || data?.nama || 'MIM Gonilan'
   const [open,set]=useState(false)
-  return <header><div className="bar"><Link to="/" className="school-brand" aria-label="MIM Gonilan — Beranda"><HeaderLogo/></Link><button className="toggle" aria-expanded={open} onClick={()=>set(!open)}>Menu ☰</button><nav className={open?'open':''}>{menu.map(([p,n])=><NavLink key={p} to={p} end={p==='/'} onClick={()=>set(false)}>{n}</NavLink>)}</nav><ThemeToggle/></div></header>
+  return <header><div className="bar"><Link to="/" className="school-brand" title={brand} aria-label={brand+" — Beranda"}><HeaderLogo/></Link><button className="toggle" aria-expanded={open} onClick={()=>set(!open)}>Menu ☰</button><nav className={open?'open':''}>{menu.map(([p,n])=><NavLink key={p} to={p} end={p==='/'} onClick={()=>set(false)}>{n}</NavLink>)}</nav><ThemeToggle/></div></header>
 }
 const socialIcons: Record<string, string> = {
   'facebook.com': 'facebook', 'instagram.com': 'instagram',
@@ -94,31 +97,43 @@ function FooterLinks({links}: {links: Item[]}) {
   </>
 }
 function Footer(){
+  const {data}=useProfile()
   return <footer>
     <div className="foot">
-      <div className="footer-about"><Brand/><p className="footer-name">Madrasah Ibtidaiyah Muhammadiyah Gonilan</p></div>
+      <div className="footer-about"><Brand/><p className="footer-name">{data?.nama || 'MI Muhammadiyah Gonilan'}</p></div>
       <Data<Item[]> path="tautan/">{links => <FooterLinks links={links}/>}</Data>
-      <Data<Item> path="profil/">{p =>
-        <div className="footer-contact-group"><div className="footer-contact"><strong>Kontak Kami</strong><a className="contact-link" href={`tel:${(p.telepon || '').replace(/[^\d+]/g, '')}`}>Telepon: {p.telepon}</a><a className="contact-link" href={`mailto:${p.email}`}>Email: {p.email}</a><a className="contact-link" href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II" target="_blank" rel="noreferrer">Alamat: {p.alamat}</a></div>
+      <ProfileData>{p =>
+        <div className="footer-contact-group"><div className="footer-contact"><strong>Kontak Kami</strong><a className="contact-link" href={`tel:${(p.telepon || '').replace(/[^\d+]/g, '')}`}>Telepon: {p.telepon}</a><a className="contact-link" href={`mailto:${p.email}`}>Email: {p.email}</a><a className="contact-link" href={mapLinks(p).link} target="_blank" rel="noreferrer">Alamat: {p.alamat}</a></div>
         <div className="footer-hours"><strong>Jam Operasional</strong>{parseOperatingHours(p.jam_layanan).map((row,index)=><p key={`${row.days}-${index}`}>{row.days}<br/><b>{row.time}</b></p>)}</div></div>
-      }</Data>
+      }</ProfileData>
     </div>
     <small>Website ini dibuat untuk tugas kuliah Pemrograman Web berbasis Framework, bukan website resmi MIM Gonilan. <a href="https://commons.wikimedia.org/wiki/File:Muhammadiyah.svg">Logo Muhammadiyah: K. H. Siradj Dahlan, vektor oleh Hibensis, via Wikimedia Commons, lisensi CC BY-SA 4.0.</a> Sumber foto berita Rangers Bumi: <a href="https://rapmafm-ukm.ums.ac.id/">RAPMA FM UMS</a>.</small>
   </footer>
 }
 function Heading({label,title,to}:{label?:string,title:string,to?:string}){return <div className="heading"><div>{label&&<span className="eyebrow">{label}</span>}<h2>{title}</h2></div>{to&&<Link to={to}>Lihat semua →</Link>}</div>}
-const extracurriculars=['Komputer','Renang','Futsal','Math Club','Arabic Club','English Club','Seni Tari Islami','Hizbul Wathan','Tapak Suci','Vokal dan Musik','Calistung','Kaligrafi','Menggambar dan Mewarnai',"Tahfizh Al-Qur'an",'Qiroah/MTQ','Desain Grafis']
-function Extracurricular(){return <section className="extracurricular-section">
-  <Heading title="Ekstrakurikuler"/>
-  <p className="home-section-subtitle">Pilihan kegiatan untuk mengembangkan minat, bakat, dan karakter siswa.</p>
-  <div className="extracurricular-grid">{extracurriculars.map((name,index)=><div className="extracurricular-item" key={name}>
-    <span>{String(index+1).padStart(2,'0')}</span><strong>{name}</strong>
-  </div>)}</div>
-</section>}
+function Extracurricular(){
+  return <Data<Item[]> path="ekstrakurikuler/">{items => items.length ? (
+    <section className="extracurricular-section">
+      <Heading title="Ekstrakurikuler"/>
+      <p className="home-section-subtitle">Pilihan kegiatan untuk mengembangkan minat, bakat, dan karakter siswa.</p>
+      <div className="extracurricular-grid">{items.map((item,index)=>
+        <div className="extracurricular-item" key={item.id}>
+          <span>{String(index+1).padStart(2,'0')}</span><strong>{item.nama}</strong>
+        </div>
+      )}</div>
+    </section>
+  ) : null}</Data>
+}
 function Cards({items,kind}:{items:Item[],kind:string}){return items.length?<div className={`cards ${kind==='berita'?'news-cards':kind==='layanan'?'layanan-cards':''}`}>{items.map(i=>kind==='berita'?<Link className="card news-card" key={i.id} to={'/'+kind+'/'+i.slug}>{newsCardPhoto(i) && <img src={newsCardPhoto(i)} loading="lazy" decoding="async" alt={i.judul||i.nama}/>}<div className="news-card-content"><small>{date(i.tanggal_terbit)}</small><h3>{i.judul||i.nama}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></div></Link>:<Link className="card" key={i.id} to={'/'+kind+'/'+i.slug}>{(i.gambar||i.gambar_sampul)&&<img src={i.gambar||i.gambar_sampul} alt={i.nama||i.judul}/>}<small>Program madrasah</small><h3>{i.nama||i.judul}</h3><p>{i.ringkasan}</p><b>Baca selengkapnya →</b></Link>)}</div>:<p className="empty">Belum ada {kind} yang tersedia.</p>}
-function Events({past=false,limit}:{past?:boolean,limit?:number}){return <Data<Item[]> path={'agenda/?waktu='+(past?'selesai':'akan-datang')}>{rows=>rows.length?<div className="agenda-grid">{rows.slice(0,limit).map(i=><article className="agenda-card" key={i.id}>
+type Agenda = {id:number, nama:string, waktu_mulai:string, ada_jam:boolean, tempat:string, keterangan:string}
+const agendaTime = new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Jakarta'})
+function Events({past=false,limit}:{past?:boolean,limit?:number}){return <Data<Agenda[]> path={'agenda/?waktu='+(past?'selesai':'akan-datang')}>{rows=>rows.length?<div className="agenda-grid">{rows.slice(0,limit).map(i=><article className="agenda-card" key={i.id}>
   <div className="agenda-date"><span>{new Date(i.waktu_mulai).toLocaleDateString('id-ID',{day:'2-digit',timeZone:'Asia/Jakarta'})}</span><small>{new Date(i.waktu_mulai).toLocaleDateString('id-ID',{month:'short',year:'numeric',timeZone:'Asia/Jakarta'}).toUpperCase()}</small></div>
-  <div className="agenda-content"><h3>{i.nama}</h3><p className="agenda-location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>{i.tempat||'MIM Gonilan'}</p></div>
+  <div className="agenda-content"><h3>{i.nama}</h3>
+    {i.ada_jam && <time dateTime={i.waktu_mulai}>{agendaTime.format(new Date(i.waktu_mulai))} WIB</time>}
+    {i.tempat && <p className="agenda-location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>{i.tempat}</p>}
+    {i.keterangan && <p className="agenda-note">{i.keterangan}</p>}
+  </div>
 </article>)}</div>:<p className="empty">Belum ada agenda {past?'terlaksana':'mendatang'} yang tercatat.</p>}</Data>}
 function AnimatedStat({ value }: { value: string }) {
   const [current, setCurrent] = useState(0)
@@ -151,23 +166,17 @@ function AnimatedStat({ value }: { value: string }) {
 }
 
 function Home(){
-  const [profile,setProfile]=useState<Item>()
-  useEffect(()=>{
-    let active=true
-    api('profil/').then(data=>{if(active)setProfile(data)}).catch(()=>{/* Keep the default background. */})
-    return ()=>{active=false}
-  },[])
+  const hero=useProfile()
+  const profile=hero.data
   return <div className="home-page">
     <div className="hero" style={profile?.foto_beranda ? {backgroundImage:`url("${profile.foto_beranda}")`} : undefined}>
       <div className="heroin">
         <div className="home-hero-copy">
           <span className="eyebrow"><i/> Pendidikan Muhammadiyah</span>
           <h1 className="home-hero-title">
-            <span>Madrasah Ibtidaiyah</span>
-            <em>Muhammadiyah</em>
-            <span>Gonilan</span>
+            <span>{profile?.nama || 'MI Muhammadiyah Gonilan'}</span>
           </h1>
-          <p className="home-tagline">Semakin Islami Cerdas &amp; Berkemajuan</p>
+          {profile?.tagline && <p className="home-tagline">{profile.tagline}</p>}
           <div className="home-hero-actions">
             <Link className="button" to="/profil">Kenali madrasah <span>→</span></Link>
             <Link className="button home-secondary-button" to="/layanan">Lihat program <span>→</span></Link>
@@ -177,13 +186,13 @@ function Home(){
       </div>
     </div>
     <div className="wrap">
-      <Data<Item> path="profil/">{p=><div className="stats">{[1,2,3].map(i=>{
-        const value = p['angka_'+i+'_nilai'] || '—'
-        return <div className="home-stat" key={i}><strong><AnimatedStat value={value}/></strong><i className="home-stat-accent" aria-hidden="true"/><span>{p['angka_'+i+'_label']}{!p['angka_'+i+'_nilai']&&' · belum tersedia'}</span></div>
-      })}</div>}</Data>
+      {profile ? <div className="stats">{[1,2,3].map(i=>{
+        const value = profile['angka_'+i+'_nilai'] || '—'
+        return <div className="home-stat" key={i}><strong><AnimatedStat value={value}/></strong><i className="home-stat-accent" aria-hidden="true"/><span>{profile['angka_'+i+'_label']}{!profile['angka_'+i+'_nilai']&&' · belum tersedia'}</span></div>
+      })}</div> : <LoadStatus label="foto beranda dan statistik" {...hero}/>}
       <section className="home-section home-featured">
         <Heading title="Program Madrasah" to="/layanan"/>
-        <Data<Item[]> path="layanan/">{r=><Cards items={r} kind="layanan"/>}</Data>
+        <Data<Item[]> path="layanan/">{r=><Cards items={r.slice(0,3)} kind="layanan"/>}</Data>
       </section>
       <section className="home-section home-featured"><Heading title="Berita Terbaru" to="/berita"/><Data<News> path="berita/">{r=><Cards items={r.results.slice(0,3)} kind="berita"/>}</Data></section>
       <section className="home-section"><Heading title="Agenda Mendatang" to="/agenda"/><Events limit={3}/></section>
@@ -232,7 +241,7 @@ function profileLines(text: string) {
 
 function ProfileIntro({ profile }: { profile: Item }) {
   const reveal = useProfileReveal()
-  const about = profile.tentang?.replace(/\s*\(NPSN\s+\d+\s*\/\s*NSM\s+\d+\)/i, '') || ''
+  const about = profile.tentang || ""
 
   // Keep direct links to a section working after the API response arrives.
   useEffect(() => {
@@ -251,7 +260,8 @@ function ProfileIntro({ profile }: { profile: Item }) {
   return <section id="profil-tentang" className="profile-intro">
     <div className="profile-heading" ref={reveal}>
       <span className="eyebrow"><i/>Profil madrasah</span>
-      <h1>{profile.nama || profile.nama_singkat}</h1>
+      <h1>{profile.nama}</h1>
+      <p className="profile-identity">{[profile.nama_singkat, profile.jenis, profile.organisasi_induk].filter(Boolean).join(' · ')}</p>
       {profile.tagline && <p>{profile.tagline}</p>}
     </div>
     <figure ref={reveal}>
@@ -260,14 +270,14 @@ function ProfileIntro({ profile }: { profile: Item }) {
     </figure>
     <div className="profile-about">
       {profileLines(about).map((line, i) => <p ref={reveal} key={i}>{line}</p>)}
-      {(about.match(/1\s+Agustus\s+1965/i) || profile.angka_2_nilai) &&
+      {(profile.tanggal_berdiri || profile.angka_2_nilai) &&
         <div className="profile-facts" ref={reveal}>
-          {about.match(/1\s+Agustus\s+1965/i) && <div className="profile-founded">
+          {profile.tanggal_berdiri && <div className="profile-founded">
             <svg viewBox="0 0 48 48" aria-hidden="true">
               <rect x="7" y="10" width="34" height="31" rx="5" fill="none" stroke="currentColor" strokeWidth="2.5"/>
               <path d="M7 18h34M15 6v8m18-8v8M16 27h7m-7 7h16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
             </svg>
-            <span>Berdiri <strong>1 Agustus 1965</strong></span>
+            <span>Berdiri <strong>{date(profile.tanggal_berdiri)}</strong></span>
           </div>}
           {profile.angka_2_nilai && <div className="profile-accreditation">
             <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -275,7 +285,7 @@ function ProfileIntro({ profile }: { profile: Item }) {
               <path d="m24 11 3 6 7 1-5 5 1.2 7-6.2-3-6.2 3 1.2-7-5-5 7-1Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
               <path d="m15 33-3 9 8-4 4 7 3-9m6-3 3 9-8-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/>
             </svg>
-            <span>Akreditasi <strong>{profile.angka_2_nilai}</strong></span>
+            <span>{profile.angka_2_label} <strong>{profile.angka_2_nilai}</strong></span>
           </div>}
         </div>}
     </div>
@@ -320,7 +330,7 @@ function Profile() {
   const reveal = useProfileReveal()
   return <div className="profile-page">
     <div className="profile-layout">
-      <Data<Item> path="profil/">{p => <>
+      <ProfileData>{p => <>
         <ProfileIntro profile={p}/>
         <ProfileTimeline text={p.sejarah}/>
         <div className="profile-vision-mission">
@@ -337,7 +347,7 @@ function Profile() {
           <ProfileSectionHeading eyebrow="TARGET KELULUSAN" title="Tujuan Pendidikan"/>
           <ProfilePoints text={p.tujuan}/>
         </section>
-      </>}</Data>
+      </>}</ProfileData>
     </div>
   </div>
 }
@@ -378,6 +388,7 @@ type OrgMember = {
 }
 
 function Pengurus() {
+  const {data}=useProfile()
   const orgNodeIntervalMs = 480
   const orgLineDurationMs = 420
   return <Data<OrgMember[]> path="pengurus/">{items => {
@@ -415,7 +426,7 @@ function Pengurus() {
         <section className="org-section">
           <header className="org-chart-heading">
             <span className="eyebrow"><i/>Struktur Organisasi {period || ''}</span>
-            <h1>MI Muhammadiyah Gonilan Kartasura</h1>
+            <h1>{data?.nama || 'MI Muhammadiyah Gonilan'}</h1>
           </header>
           <p className="org-chart-hint">Geser ke samping untuk melihat seluruh bagan.</p>
           {items.length === 0
@@ -561,10 +572,10 @@ function NewsPhoto({preview, original, title}: {preview: string, original: strin
     </dialog>
   </>
 }
-function Detail({kind}:{kind:string}){const {slug}=useParams();return <Data<Item> path={kind+'/'+slug+'/'}>{i=>{
+function Detail({kind}:{kind:string}){const {slug}=useParams();return <Data<Item> detail path={kind+'/'+slug+'/'}>{i=>{
   const photo = i.gambar_artikel || i.gambar || i.gambar_sampul
   return <div className={`detail-layout ${kind==='berita'?'detail-layout--news':kind==='layanan'?'detail-layout--program':''}`}>
-    <article className="article"><Meta name={i.judul||i.nama}/><Link to={'/'+kind}>← Semua {kind}</Link><h1>{i.judul||i.nama}</h1>{i.tanggal_terbit&&<p className="article-published"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>Dipublikasikan :</strong> {date(i.tanggal_terbit)}</p>}<div className="article-photo">{photo && (kind === 'berita'
+    <article className="article"><Meta name={i.judul||i.nama} description={i.ringkasan}/><Link to={'/'+kind}>← Semua {kind}</Link><h1>{i.judul||i.nama}</h1>{i.tanggal_terbit&&<p className="article-published"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>Dipublikasikan :</strong> {date(i.tanggal_terbit)}</p>}<div className="article-photo">{photo && (kind === 'berita'
       ? <NewsPhoto preview={photo} original={i.gambar_sampul || i.gambar || photo} title={i.judul}/>
       : <img src={photo} decoding="async" alt={i.nama}/>)}</div><p>{i.isi||i.deskripsi}</p></article>
     {kind==='berita' && <aside className="recent-news" aria-labelledby="recent-news-heading">
@@ -670,23 +681,17 @@ function usePageReveal(path: string) {
 }
 
 function Layout(){
+  const profile=useData<Item>('profil/')
   const path=useLocation().pathname
-  const title=path==='/masuk'?'Masuk pengurus':path==='/kelola'?'Dashboard pengurus':menu.find(([p])=>p===path)?.[1]||'Halaman madrasah'
-  const menuPath = path.replace(/\/$/, '').toLowerCase()
+  const menuPath = path.replace(/\/$/, '').toLowerCase() || '/'
+  const title=menuPath==='/masuk'?'Masuk pengurus':menuPath==='/kelola'?'Dashboard pengurus':menu.find(([p])=>p===menuPath)?.[1]
   const animateEntry = ['/layanan', '/berita', '/agenda', '/kontak'].includes(menuPath)
   const [ppdbOpen,setPpdbOpen]=useState(false)
   const [ppdbIndex,setPpdbIndex]=useState(0)
 
-  const [spmb,setSpmb]=useState<Spmb>()
+  const info=useData<Spmb>('spmb/')
+  const spmb=info.data
   usePageReveal(path)
-
-  useEffect(()=>{
-    const controller=new AbortController()
-    api('spmb/',{signal:controller.signal}).then(setSpmb).catch(()=>{
-      // Keep the site usable without showing outdated announcements.
-    })
-    return ()=>controller.abort()
-  },[])
 
   useEffect(()=>{
     if(path!=='/' || !spmb?.brosur.length) return
@@ -715,8 +720,9 @@ function Layout(){
   },[ppdbOpen])
 
   return (
-    <>
-      <Meta name={title}/>
+    <ProfileContext.Provider value={profile}>
+      {title && <Meta name={title}/>}
+      {(info.loading || info.error) && <LoadStatus label="Info Penting" {...info}/>}
       {spmb?.teks && <RunningText info={spmb} onBrochure={()=>{setPpdbIndex(0);setPpdbOpen(true)}}/>}
       <Header/>
       {ppdbOpen && spmb && <div className="ppdb-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setPpdbOpen(false)}} role="presentation">
@@ -750,7 +756,7 @@ function Layout(){
           <Route path="/layanan" element={
             <>
               <h1>Program Madrasah</h1>
-              <p className="home-section-subtitle">Kenali kegiatan belajar dan pengembangan diri siswa di MI Muhammadiyah Gonilan</p>
+              <p className="home-section-subtitle">Kenali kegiatan belajar dan pengembangan diri siswa di {profile.data?.nama || 'MI Muhammadiyah Gonilan'}</p>
               <Data<Item[]> path="layanan/">{r =>
                 <Cards items={r} kind="layanan"/>
               }</Data>
@@ -777,7 +783,7 @@ function Layout(){
         </Routes>
       </main>
       <Footer/>
-    </>
+    </ProfileContext.Provider>
   )
 }
 export default function App(){return <BrowserRouter><Layout/></BrowserRouter>}

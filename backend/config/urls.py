@@ -18,6 +18,8 @@ router.register("kelola/berita", views.KelolaBerita, basename="kelola-berita")
 router.register("kelola/pesan", views.KelolaPesan, basename="kelola-pesan")
 
 urlpatterns = [
+    path("api/ekstrakurikuler/", views.Ekstrakurikuler.as_view()),
+    path("api/kelola/akses/", views.AksesPengurus.as_view()),
     path("api/spmb/", views.PengumumanSPMB.as_view()),
     path("api/profil/", views.Profil.as_view()),
     path("api/pesan/", views.Pesan.as_view()),

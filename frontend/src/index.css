@@ -2224,3 +2224,24 @@ footer > small {
   .bar { gap: 8px; }
   .bar .toggle { margin-left: auto; }
 }
+
+.load-status {
+  padding: 0.6rem 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.load-status button {
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.home-page .home-hero-title > span { max-width: 100%; overflow-wrap: anywhere; }
+.agenda-content { overflow-wrap: anywhere; }
+.agenda-content time { display: block; color: var(--link); font-weight: 700; font-size: 13px; margin-bottom: 5px; }
+.agenda-note { margin: 8px 0 0; white-space: pre-line; font-size: 14px; line-height: 1.5; }
+.profile-heading .profile-identity { font-size: 14px; color: var(--muted); }

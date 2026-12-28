@@ -7,6 +7,14 @@ import './management.css'
 const tokenKey = 'mim-staff-token'
 const maxCoverSize = 4 * 1024 * 1024
 
+type Access = {
+  view_berita: boolean
+  add_berita: boolean
+  change_berita: boolean
+  delete_berita: boolean
+  view_pesan: boolean
+  change_pesan: boolean
+}
 type LoginResponse = { token: string }
 type Message = {
   id: number
@@ -129,6 +137,7 @@ function newestFirst(items: News[]) {
 }
 
 function MessagesPanel({
+  access,
   token,
   messages,
   setMessages,
@@ -137,6 +146,7 @@ function MessagesPanel({
   retry,
   onUnauthorized,
 }: {
+  access: Access
   token: string
   messages: Message[]
   setMessages: Dispatch<SetStateAction<Message[]>>
@@ -171,7 +181,7 @@ function MessagesPanel({
     <div className="management-panel-heading">
       <div>
         <h2>Pesan masuk</h2>
-        <p>Pesan dari formulir kontak. Isinya hanya bisa dibaca dan ditandai sudah dibaca.</p>
+        <p>Pesan dari formulir kontak madrasah.</p>
       </div>
       <div className="management-count"><strong>{unreadCount}</strong><span>belum dibaca</span></div>
     </div>
@@ -198,7 +208,7 @@ function MessagesPanel({
         </div>
         <p className="management-message-date">{formatSentAt(message.waktu_kirim)}</p>
         <p className="management-message-body">{message.pesan}</p>
-        {!message.sudah_dibaca && <button
+        {access.change_pesan && !message.sudah_dibaca && <button
           className="management-read-button"
           type="button"
           disabled={pendingId === message.id}
@@ -352,6 +362,7 @@ function NewsEditor({
 }
 
 function NewsPanel({
+  access,
   token,
   news,
   setNews,
@@ -360,6 +371,7 @@ function NewsPanel({
   retry,
   onUnauthorized,
 }: {
+  access: Access
   token: string
   news: News[]
   setNews: Dispatch<SetStateAction<News[]>>
@@ -376,7 +388,7 @@ function NewsPanel({
   const draftCount = news.length - publishedCount
 
   function saveNews(item: News, wasEditing: boolean) {
-    setNews(current => newestFirst([...current.filter(existing => existing.id !== item.id), item]))
+    if (access.view_berita) setNews(current => newestFirst([...current.filter(existing => existing.id !== item.id), item]))
     setEditing(undefined)
     setActionError('')
     setNotice(wasEditing ? 'Perubahan berita sudah disimpan.' : 'Berita baru sudah disimpan.')
@@ -404,15 +416,15 @@ function NewsPanel({
     <div className="management-panel-heading">
       <div>
         <h2>Pengaturan berita</h2>
-        <p>Tambah, ubah, terbitkan, atau hapus berita. Draf juga tersimpan di sini.</p>
+        <p>Berita dan draf madrasah sesuai hak aksesmu.</p>
       </div>
-      <button type="button" onClick={() => { setNotice(''); setEditing(null) }}>Tambah berita</button>
+      {access.add_berita && <button type="button" onClick={() => { setNotice(''); setEditing(null) }}>Tambah berita</button>}
     </div>
-    <div className="management-news-summary" aria-live="polite">
+    {access.view_berita && <div className="management-news-summary" aria-live="polite">
       <span><strong>{news.length}</strong> semua berita</span>
       <span><strong>{publishedCount}</strong> terbit</span>
       <span><strong>{draftCount}</strong> draf</span>
-    </div>
+    </div>}
     {notice && <p className="management-notice" role="status">{notice}</p>}
     {actionError && <p className="management-error" role="alert">{actionError}</p>}
     {editing !== undefined && <NewsEditor
@@ -428,7 +440,7 @@ function NewsPanel({
       <p>{loadError}</p>
       <button type="button" onClick={retry}>Coba lagi</button>
     </div>}
-    {!loading && !loadError && news.length === 0 && <p className="empty">Belum ada berita. Tambahkan berita pertama untuk website.</p>}
+    {access.view_berita && !loading && !loadError && news.length === 0 && <p className="empty">Belum ada berita.</p>}
     {!loading && !loadError && news.length > 0 && <div className="management-news-list">
       {newestFirst(news).map(item => <article className="management-news-item" key={item.id}>
         {item.gambar_sampul
@@ -447,10 +459,10 @@ function NewsPanel({
           <p className="management-news-date">Tanggal terbit: {formatNewsDate(item.tanggal_terbit)}</p>
           {item.ringkasan && <p className="management-news-summary-text">{item.ringkasan}</p>}
           <div className="management-news-actions">
-            <button className="management-secondary" type="button" onClick={() => { setNotice(''); setEditing(item) }}>Ubah</button>
-            <button className="management-danger" type="button" disabled={pendingDelete === item.id} onClick={() => deleteNews(item)}>
+            {access.change_berita && <button className="management-secondary" type="button" onClick={() => { setNotice(''); setEditing(item) }}>Ubah</button>}
+            {access.delete_berita && <button className="management-danger" type="button" disabled={pendingDelete === item.id} onClick={() => deleteNews(item)}>
               {pendingDelete === item.id ? 'Menghapus…' : 'Hapus'}
-            </button>
+            </button>}
           </div>
         </div>
       </article>)}
@@ -461,7 +473,12 @@ function NewsPanel({
 function PesanMasuk() {
   const navigate = useNavigate()
   const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey) || '')
-  const [activeTab, setActiveTab] = useState<'berita' | 'pesan'>('berita')
+  const [access, setAccess] = useState<Access>()
+  const [accessError, setAccessError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const [selected, setSelected] = useState<'berita' | 'pesan'>('berita')
+  const showNews = access?.view_berita || access?.add_berita
+  const activeTab = showNews ? selected : 'pesan'
   const [messages, setMessages] = useState<Message[]>([])
   const [news, setNews] = useState<News[]>([])
   const [messagesLoading, setMessagesLoading] = useState(true)
@@ -480,9 +497,20 @@ function PesanMasuk() {
 
   useEffect(() => {
     if (!token) return
+    const controller = new AbortController()
+    authorizedApi<Access>('kelola/akses/', token, { signal: controller.signal })
+      .then(setAccess)
+      .catch(cause => {
+        if (controller.signal.aborted) return
+        if ([401, 403].includes(cause.status)) expireSession()
+        else setAccessError('Hak akses gagal dimuat.')
+      })
+    return () => controller.abort()
+  }, [token, retry])
+
+  useEffect(() => {
+    if (!token || !access?.view_berita) return
     let active = true
-    setNewsLoading(true)
-    setNewsError('')
     authorizedApi<News[]>('kelola/berita/', token)
       .then(result => {
         if (!Array.isArray(result)) throw new Error('Format daftar berita tidak sesuai.')
@@ -494,13 +522,11 @@ function PesanMasuk() {
       })
       .finally(() => active && setNewsLoading(false))
     return () => { active = false }
-  }, [token, newsRetry])
+  }, [token, access, newsRetry])
 
   useEffect(() => {
-    if (!token) return
+    if (!token || !access?.view_pesan) return
     let active = true
-    setMessagesLoading(true)
-    setMessagesError('')
     authorizedApi<Message[]>('kelola/pesan/', token)
       .then(result => {
         if (!Array.isArray(result)) throw new Error('Format daftar pesan tidak sesuai.')
@@ -512,7 +538,7 @@ function PesanMasuk() {
       })
       .finally(() => active && setMessagesLoading(false))
     return () => { active = false }
-  }, [token, messagesRetry])
+  }, [token, access, messagesRetry])
 
   if (!token) return <Navigate to="/masuk" replace/>
 
@@ -534,55 +560,40 @@ function PesanMasuk() {
       <div>
         <span className="eyebrow"><i/>Area pengurus</span>
         <h1>Dashboard pengurus</h1>
-        <p>Kelola berita yang tampil di website dan periksa pesan dari pengunjung.</p>
+        <p>Menu yang tersedia mengikuti izin akunmu.</p>
       </div>
       <button className="management-logout" type="button" onClick={signOut}>Keluar</button>
     </div>
 
-    <div className="management-tabs" role="tablist" aria-label="Pengelolaan konten">
-      <button
-        id="tab-berita"
-        role="tab"
-        aria-selected={activeTab === 'berita'}
-        aria-controls="panel-berita"
-        className={activeTab === 'berita' ? 'is-active' : ''}
-        type="button"
-        onClick={() => setActiveTab('berita')}
-      >Berita <span>{news.length}</span></button>
-      <button
-        id="tab-pesan"
-        role="tab"
-        aria-selected={activeTab === 'pesan'}
-        aria-controls="panel-pesan"
-        className={activeTab === 'pesan' ? 'is-active' : ''}
-        type="button"
-        onClick={() => setActiveTab('pesan')}
-      >Pesan masuk <span>{unreadCount}</span></button>
-      {draftCount > 0 && <span className="management-tab-note">{draftCount} draf berita</span>}
-    </div>
-
-    <div hidden={activeTab !== 'berita'}>
-      <NewsPanel
-          token={token}
-          news={news}
-          setNews={setNews}
-          loading={newsLoading}
-          loadError={newsError}
-          retry={() => setNewsRetry(value => value + 1)}
-          onUnauthorized={expireSession}
-        />
-    </div>
-    <div hidden={activeTab !== 'pesan'}>
-      <MessagesPanel
-        token={token}
-        messages={messages}
-        setMessages={setMessages}
-        loading={messagesLoading}
-        loadError={messagesError}
-        retry={() => setMessagesRetry(value => value + 1)}
-        onUnauthorized={expireSession}
-      />
-    </div>
+    {!access && !accessError && <p role="status">Memuat hak akses…</p>}
+    {accessError && <p role="alert">{accessError} <button onClick={() => {
+      setAccessError('')
+      setRetry(n => n + 1)
+    }}>Coba lagi</button></p>}
+    {access && !showNews && !access.view_pesan &&
+      <p className="empty">Akun ini belum memiliki akses ke berita atau pesan. Hubungi administrator untuk meminta akses.</p>}
+    {access && (showNews || access.view_pesan) &&
+      <div className="management-tabs" role="tablist" aria-label="Pengelolaan konten">
+        {showNews && <button id="tab-berita" role="tab" aria-selected={activeTab === 'berita'}
+          aria-controls="panel-berita" className={activeTab === 'berita' ? 'is-active' : ''}
+          onClick={() => setSelected('berita')}>Berita {access.view_berita && <span>{news.length}</span>}</button>}
+        {access.view_pesan && <button id="tab-pesan" role="tab" aria-selected={activeTab === 'pesan'}
+          aria-controls="panel-pesan" className={activeTab === 'pesan' ? 'is-active' : ''}
+          onClick={() => setSelected('pesan')}>Pesan masuk <span>{unreadCount}</span></button>}
+        {draftCount > 0 && <span className="management-tab-note">{draftCount} draf berita</span>}
+      </div>}
+    {access && showNews && <div hidden={activeTab !== 'berita'}>
+      <NewsPanel access={access} token={token} news={news} setNews={setNews}
+        loading={access.view_berita && newsLoading} loadError={newsError}
+        retry={() => { setNewsLoading(true); setNewsError(''); setNewsRetry(value => value + 1) }}
+        onUnauthorized={expireSession}/>
+    </div>}
+    {access?.view_pesan && <div hidden={activeTab !== 'pesan'}>
+      <MessagesPanel access={access} token={token} messages={messages} setMessages={setMessages}
+        loading={messagesLoading} loadError={messagesError}
+        retry={() => { setMessagesLoading(true); setMessagesError(''); setMessagesRetry(value => value + 1) }}
+        onUnauthorized={expireSession}/>
+    </div>}
   </section>
 }
 

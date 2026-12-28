@@ -78,3 +78,9 @@ class TautanSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Tautan
         fields = "__all__"
+
+
+class EkstrakurikulerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.Ekstrakurikuler
+        fields = ["id", "nama", "urutan"]

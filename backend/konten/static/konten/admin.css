@@ -941,6 +941,13 @@ body.app-konten.change-list .admin-year-filter label {
   font-weight: 600;
 }
 
+body.model-pengurus.change-list .admin-year-filter {
+  flex-wrap: wrap;
+  width: fit-content;
+  margin-bottom: 16px;
+}
+
+body.app-konten.change-list .admin-year-filter #periode-bersama,
 body.app-konten.change-list .admin-year-filter select {
   box-sizing: border-box;
   min-width: 112px;
@@ -1471,14 +1478,11 @@ body.app-auth.change-list #result_list tbody tr:hover th {
   }
 }
 
-.column-rincian_admin,
-.field-rincian_admin,
-.column-tingkat,
-.field-tingkat,
-.column-urutan,
-.field-urutan,
-.column-periode,
-.field-periode {
+body.model-pengurus.change-list #result_list :is(
+  .column-rincian_admin, .field-rincian_admin,
+  .column-tingkat, .field-tingkat, .column-urutan, .field-urutan,
+  .column-periode, .field-periode
+) {
   display: none;
 }
 

@@ -1,0 +1,13 @@
+{% extends "admin/change_list.html" %}
+{% block search %}
+  {{ block.super }}
+  {% if boleh_ubah_periode and cl.full_result_count %}
+    <form method="post" class="admin-year-filter">
+      {% csrf_token %}
+      <label for="periode-bersama">Periode seluruh pengurus</label>
+      <input id="periode-bersama" name="periode_bersama" required maxlength="80"
+             value="{{ periode_bersama|default:'' }}" placeholder="Contoh 2026/2027">
+      <button type="submit">Simpan untuk semua</button>
+    </form>
+  {% endif %}
+{% endblock %}

@@ -32,6 +32,11 @@
       })
     }
 
+    // Disabled selects are otherwise omitted from the submitted form.
+    form.addEventListener("submit", () => {
+      lockedControls.forEach(restore => restore())
+    })
+
     const observer = new MutationObserver(records => {
       records.forEach(record => {
         record.addedNodes.forEach(node => {

@@ -13,7 +13,7 @@ from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from .models import Agenda, Berita, Layanan, Pengurus, Pesan, Profil, Tautan
+from .models import Agenda, Berita, Ekstrakurikuler, Layanan, Pengurus, Pesan, Profil, Tautan
 
 
 class MadrasahTests(APITestCase):
@@ -94,6 +94,92 @@ class MadrasahTests(APITestCase):
                 again = Berita.objects.get(slug=slug)
                 self.assertEqual([again.gambar_sampul, again.gambar_kartu, again.gambar_artikel], images)
 
+    def test_agenda_optional_time_and_today(self):
+        self.client.force_login(get_user_model().objects.create_superuser(username="calendar"))
+        today = timezone.localdate()
+        values = {"nama": "Tanpa jam", "tanggal": today.isoformat(), "jam": "",
+                  "keterangan": "Bawa alat tulis", "_save": "Simpan"}
+        response = self.client.post("/admin/konten/agenda/add/", values)
+        self.assertEqual(response.status_code, 302)
+        event = Agenda.objects.get(nama="Tanpa jam")
+        url = f"/admin/konten/agenda/{event.pk}/change/"
+        self.assertFalse(event.ada_jam)
+        self.assertContains(self.client.get(url), 'name="jam"')
+        data = self.client.get("/api/agenda/").data
+        item = next(row for row in data if row["id"] == event.pk)
+        self.assertFalse(item["ada_jam"])
+        self.assertEqual(item["keterangan"], values["keterangan"])
+        self.assertEqual(self.client.post(url, {**values, "jam": "00:00"}).status_code, 302)
+        event.refresh_from_db()
+        self.assertTrue(event.ada_jam)
+        self.assertEqual(timezone.localtime(event.waktu_mulai).hour, 0)
+        values["tanggal"] = (today - timedelta(days=1)).isoformat()
+        self.assertEqual(self.client.post(url, values).status_code, 302)
+        past = self.client.get("/api/agenda/?waktu=selesai").data
+        self.assertIn(event.pk, [row["id"] for row in past if not row["ada_jam"]])
+        self.assertEqual(self.client.post(url, {**values, "tanggal": ""}).status_code, 200)
+        event.refresh_from_db()
+        self.assertEqual(timezone.localtime(event.waktu_mulai).date(), today - timedelta(days=1))
+
+    def test_agenda_readonly_detail(self):
+        user = get_user_model().objects.create_user(username="reader", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(codename="view_agenda"))
+        self.client.force_login(user)
+        response = self.client.get(f"/admin/konten/agenda/{Agenda.objects.first().pk}/change/")
+        self.assertContains(response, "Waktu mulai")
+        self.assertNotContains(response, 'name="_save"')
+
+    def test_school_profile_and_extracurriculars(self):
+        self.client.force_login(get_user_model().objects.create_superuser(username="school"))
+        profile = self.client.get("/api/profil/").data
+        self.assertEqual(profile["tanggal_berdiri"], "1965-08-01")
+        self.assertIn("maps", profile["tautan_peta"])
+        self.assertContains(self.client.get("/admin/konten/profil/1/change/"), '<textarea name="jam_layanan"')
+        self.assertEqual(Ekstrakurikuler.objects.count(), 16)
+        url = "/admin/konten/ekstrakurikuler/"
+        obj = {"nama": "Kegiatan uji", "urutan": 0, "_save": "Simpan"}
+        self.assertEqual(self.client.post(url + "add/", obj).status_code, 302)
+        first = self.client.get("/api/ekstrakurikuler/").data[0]
+        self.assertEqual(first["nama"], obj["nama"])
+        detail = f"{url}{first['id']}/"
+        self.assertEqual(self.client.post(detail + "change/", {**obj, "nama": "Uji baru"}).status_code, 302)
+        self.assertEqual(self.client.get("/api/ekstrakurikuler/").data[0]["nama"], "Uji baru")
+        self.assertEqual(self.client.post(detail + "delete/", {"post": "yes"}).status_code, 302)
+        self.assertEqual(Ekstrakurikuler.objects.count(), 16)
+
+    def test_period_all_members_and_new_entries(self):
+        path = "/admin/konten/pengurus/"
+        staff = get_user_model().objects.create_user(username="organizer", is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.post(path, {"periode_bersama": "2027"}).status_code, 403)
+        staff.user_permissions.set(Permission.objects.filter(codename__in=["change_pengurus", "add_pengurus"]))
+        self.assertEqual(self.client.post(path, {"periode_bersama": "2027"}).status_code, 302)
+        call_command("seed_data")
+        self.assertEqual(Pengurus.objects.count(), 24)
+        self.assertEqual(self.client.post(path + "add/", {
+            "tingkat": 6, "urutan": 9, "jabatan": "Baru", "_save": "Simpan",
+        }).status_code, 302)
+        self.assertEqual(Pengurus.objects.filter(periode="2027").count(), 25)
+
+    def test_management_permissions_per_action(self):
+        user = get_user_model().objects.create_user(username="restricted", is_staff=True)
+        self.client.credentials(HTTP_AUTHORIZATION="Token " + Token.objects.create(user=user).key)
+        path = "/api/kelola/"
+        self.assertFalse(any(self.client.get(path + "akses/").data.values()))
+        self.assertEqual(self.client.get(path + "berita/").status_code, 403)
+        self.assertEqual(self.client.get(path + "pesan/").status_code, 403)
+        self.assertEqual(self.client.post(path + "berita/", {}).status_code, 403)
+        user.user_permissions.set(Permission.objects.filter(codename__in=["view_berita", "view_pesan"]))
+        self.assertEqual(self.client.get(path + "berita/").status_code, 200)
+        self.assertEqual(self.client.get(path + "pesan/").status_code, 200)
+        self.assertEqual(self.client.patch(path + "pesan/1/", {}).status_code, 403)
+        detail = path + f"berita/{Berita.objects.first().pk}/"
+        self.assertEqual(self.client.patch(detail, {}).status_code, 403)
+        self.assertEqual(self.client.delete(detail).status_code, 403)
+        user.user_permissions.add(Permission.objects.get(codename="change_berita"))
+        self.assertEqual(self.client.patch(detail, {"judul": "Uji"}).status_code, 200)
+        self.assertEqual(self.client.delete(detail).status_code, 403)
+
     def test_hidden_news(self):
         today = timezone.localdate()
         for status, day in [("draf", today), ("terbit", today + timedelta(days=1))]:
@@ -148,6 +234,28 @@ class MadrasahTests(APITestCase):
             response.content.index(b">Akun Pengelola<"),
         )
         self.assertNotContains(response, 'id="content-main" class="app-list"')
+
+    def test_staff_without_permissions_can_logout(self):
+        user = get_user_model().objects.create_user(username="staff-only", is_staff=True)
+        self.client.force_login(user)
+        response = self.client.get("/admin/")
+        self.assertContains(response, "belum memiliki izin")
+        self.assertContains(response, 'action="/admin/logout/"', count=1)
+        self.assertContains(response, '>Keluar</button>')
+        self.assertNotContains(response, 'data-summary-value')
+        self.assertNotContains(response, '/admin/auth/user/')
+        self.client.post("/admin/logout/")
+        self.assertRedirects(self.client.get("/admin/"), "/admin/login/?next=/admin/")
+
+    def test_staff_summary_only_shows_permitted_content(self):
+        user = get_user_model().objects.create_user(username="news-only", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(codename="view_berita"))
+        self.client.force_login(user)
+        response = self.client.get("/admin/")
+        self.assertContains(response, "1 bagian")
+        self.assertContains(response, "Berita tersimpan")
+        self.assertNotContains(response, "Pesan belum dibaca")
+        self.assertContains(response, 'action="/admin/logout/"', count=1)
 
     def test_admin_content_labels_are_not_pluralized_with_s(self):
         user = get_user_model().objects.create_user(
@@ -396,7 +504,7 @@ class MadrasahTests(APITestCase):
         add_form = self.client.get("/admin/konten/pengurus/add/")
         self.assertEqual(add_form.status_code, 200)
         self.assertContains(add_form, "/static/konten/pengurus-admin.js")
-        self.assertContains(add_form, "/static/konten/admin-edit-toggle.js?v=3")
+        self.assertContains(add_form, "/static/konten/admin-edit-toggle.js?v=4")
         add_response = self.client.post("/admin/konten/pengurus/add/", {
             "tingkat": "6",
             "nama": "Nama Uji",
@@ -501,6 +609,7 @@ class MadrasahTests(APITestCase):
             password="test-password",
             is_staff=True,
         )
+        user.user_permissions.add(Permission.objects.get(codename="change_pesan"))
         token = Token.objects.create(user=user)
         message = Pesan.objects.create(
             nama="Pengirim",
@@ -528,6 +637,13 @@ class MadrasahTests(APITestCase):
         message.refresh_from_db()
         self.assertTrue(message.sudah_dibaca)
 
+    def test_logout_schema(self):
+        schema = self.client.get("/api/schema/?format=json").json()
+        logout = schema["paths"]["/api/auth/logout/"]["post"]
+        self.assertNotIn("requestBody", logout)
+        self.assertIn("204", logout["responses"])
+        self.assertNotIn("200", logout["responses"])
+
     def test_staff_can_logout_and_revoke_token(self):
         user = get_user_model().objects.create_user(
             username="message-logout",
@@ -546,6 +662,7 @@ class MadrasahTests(APITestCase):
     def test_staff_permissions(self):
         for staff, status in [(False, 403), (True, 201)]:
             user = get_user_model().objects.create_user(username=str(staff), is_staff=staff)
+            user.user_permissions.add(Permission.objects.get(codename="add_berita"))
             self.client.credentials(HTTP_AUTHORIZATION="Token " + Token.objects.create(user=user).key)
             response = self.client.post("/api/kelola/berita/", {"judul": "Artikel baru", "tanggal_terbit": "2026-12-01"})
             self.assertEqual(response.status_code, status)

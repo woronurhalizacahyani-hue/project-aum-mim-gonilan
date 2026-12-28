@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Data } from './api'
+import { ProfileData } from './api'
 import { api } from './client'
-import type { Item } from './api'
+import { mapLinks } from './profile'
 import { parseOperatingHours } from './operatingHours'
 
 type Errors = Record<string, string[]>
@@ -64,8 +64,9 @@ export function Contact() {
       <h1>Hubungi Madrasah</h1>
       <p className="contact-subtitle">Ada pertanyaan tentang kegiatan atau pendaftaran siswa? silahkan hubungi kami</p>
       <div className="contact-layout">
-        <Data<Item> path="profil/">{p => {
+        <ProfileData>{p => {
           const hours = parseOperatingHours(p.jam_layanan)
+          const maps = mapLinks(p)
           const phoneHref = (p.telepon || '').replace(/[^\d+]/g, '')
           return (
             <section className="contact-details" aria-label="Informasi kontak madrasah">
@@ -73,7 +74,7 @@ export function Contact() {
                 <h2>Kontak Sekretariat</h2>
                 <p>
                   <a
-                    href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II"
+                    href={maps.link}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -96,15 +97,15 @@ export function Contact() {
               </div>
               <iframe
                 className="contact-map"
-                title="Lokasi MI Muhammadiyah Gonilan"
-                src="https://www.google.com/maps?q=MI%20Muhammadiyah%20Gonilan%20Kartasura&output=embed"
+                title={`Lokasi ${p.nama}`}
+                src={maps.embed}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen
               />
             </section>
           )
-        }}</Data>
+        }}</ProfileData>
         <form className="contact-form" noValidate onSubmit={submit}>
           <h2>Kirim Pesan</h2>
           <div className="contact-name-email">

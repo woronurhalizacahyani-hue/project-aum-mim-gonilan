@@ -22,7 +22,10 @@ class Command(BaseCommand):
                 if name == "Profil":
                     lookup = {"pk": 1}
                 elif name == "Pengurus":
-                    lookup = {"jabatan": row["jabatan"], "periode": row["periode"]}
+                    lookup = {"jabatan": row["jabatan"], "tingkat": row["tingkat"]}
+                    if model.objects.filter(**lookup).exists():
+                        continue
+                    row["periode"] = model.objects.exclude(periode="").values_list("periode", flat=True).first() or row["periode"]
                 elif name == "Berita":
                     lookup = {"slug": row["slug"]}
                 else:

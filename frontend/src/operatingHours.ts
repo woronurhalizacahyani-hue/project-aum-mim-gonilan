@@ -10,11 +10,12 @@ export function parseOperatingHours(value?: string): OperatingHours[] {
     .filter(Boolean)
     .map(line => {
       const separator = line.indexOf(':')
-      if (separator < 0) return null
+      if (separator < 0) return { days: line, time: '' }
 
       const days = line.slice(0, separator).trim().replace('-', '–')
       const time = line.slice(separator + 1).trim()
-      return time ? { days, time: `${time.replace(/-/g, '–')} WIB` } : null
+      if (!time) return { days, time: '' }
+      const range = time.replace(/-/g, '–')
+      return { days, time: /\d/.test(range) && !/WIB$/i.test(range) ? range + ' WIB' : range }
     })
-    .filter((item): item is OperatingHours => item !== null)
 }

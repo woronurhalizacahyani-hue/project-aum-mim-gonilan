@@ -14,6 +14,9 @@
       "alamat": "Tuwak RT 01 / RW 02, Desa Gonilan, Kec. Kartasura, Kab. Sukoharjo, Jawa Tengah 57169",
       "telepon": "(0271) 730749",
       "email": "mimgonilankartasura@yahoo.co.id",
+      "tanggal_berdiri": "1965-08-01",
+      "lokasi_peta": "MI Muhammadiyah Gonilan Kartasura",
+      "tautan_peta": "https://www.google.com/maps/place//data=!4m2!3m1!19sChIJz7L5LmcUei4RB_XICpzS5II",
       "jam_layanan": "Senin-Kamis: 07.00-14.30\nJumat & Sabtu: 07.00-10.00",
       "gambar_utama": "",
       "angka_1_label": "Tahun Berdiri",
@@ -23,6 +26,24 @@
       "angka_3_label": "Siswa Aktif",
       "angka_3_nilai": "370"
     }
+  ],
+  "Ekstrakurikuler": [
+    {"nama": "Komputer", "urutan": 1},
+    {"nama": "Renang", "urutan": 2},
+    {"nama": "Futsal", "urutan": 3},
+    {"nama": "Math Club", "urutan": 4},
+    {"nama": "Arabic Club", "urutan": 5},
+    {"nama": "English Club", "urutan": 6},
+    {"nama": "Seni Tari Islami", "urutan": 7},
+    {"nama": "Hizbul Wathan", "urutan": 8},
+    {"nama": "Tapak Suci", "urutan": 9},
+    {"nama": "Vokal dan Musik", "urutan": 10},
+    {"nama": "Calistung", "urutan": 11},
+    {"nama": "Kaligrafi", "urutan": 12},
+    {"nama": "Menggambar dan Mewarnai", "urutan": 13},
+    {"nama": "Tahfizh Al-Qur'an", "urutan": 14},
+    {"nama": "Qiroah/MTQ", "urutan": 15},
+    {"nama": "Desain Grafis", "urutan": 16}
   ],
   "Pengurus": [
     {"nama": "", "jabatan": "Komite Madrasah", "periode": "2026", "tingkat": 1, "urutan": 0},

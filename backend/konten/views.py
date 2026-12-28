@@ -1,4 +1,6 @@
+from django.db.models import Q
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import filters, generics, mixins, serializers, viewsets
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.pagination import PageNumberPagination
@@ -6,7 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
-from .permissions import PengurusAktif
+from .permissions import PengurusAktif, IzinKonten, akses_pengurus
 from . import models as m
 from . import serializers as s
 
@@ -30,6 +32,11 @@ class PengumumanSPMB(generics.RetrieveAPIView):
 class Pengurus(viewsets.ReadOnlyModelViewSet):
     queryset = m.Pengurus.objects.order_by("tingkat", "urutan", "pk")
     serializer_class = s.PengurusSerializer
+
+
+class Ekstrakurikuler(generics.ListAPIView):
+    queryset = m.Ekstrakurikuler.objects.all()
+    serializer_class = s.EkstrakurikulerSerializer
 
 
 class Layanan(viewsets.ReadOnlyModelViewSet):
@@ -57,9 +64,13 @@ class Agenda(viewsets.ReadOnlyModelViewSet):
     serializer_class = s.AgendaSerializer
 
     def get_queryset(self):
+        now = timezone.now()
+        selesai = Q(ada_jam=True, waktu_mulai__lt=now) | Q(
+            ada_jam=False, waktu_mulai__date__lt=timezone.localdate(now)
+        )
         if self.request.query_params.get("waktu") == "selesai":
-            return m.Agenda.objects.filter(waktu_mulai__lt=timezone.now()).order_by("-waktu_mulai")
-        return m.Agenda.objects.filter(waktu_mulai__gte=timezone.now()).order_by("waktu_mulai")
+            return m.Agenda.objects.filter(selesai).order_by("-waktu_mulai")
+        return m.Agenda.objects.exclude(selesai).order_by("waktu_mulai")
 
 
 class Tautan(viewsets.ReadOnlyModelViewSet):
@@ -88,13 +99,22 @@ class Masuk(ObtainAuthToken):
 class Keluar(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(request=None, responses={204: None})
     def post(self, request):
         request.user.auth_token.delete()
         return Response(status=204)
 
 
-class KelolaBerita(viewsets.ModelViewSet):
+class AksesPengurus(APIView):
     permission_classes = [PengurusAktif]
+
+    @extend_schema(responses={"200": {"type": "object", "additionalProperties": {"type": "boolean"}}})
+    def get(self, request):
+        return Response(akses_pengurus(request.user))
+
+
+class KelolaBerita(viewsets.ModelViewSet):
+    permission_classes = [IzinKonten]
     queryset = m.Berita.objects.order_by("-tanggal_terbit", "-pk")
     serializer_class = s.BeritaSerializer
 
@@ -108,6 +128,6 @@ class BacaPesan(s.PesanSerializer):
 
 class KelolaPesan(mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     http_method_names = ["get", "patch", "options", "head"]
-    permission_classes = [PengurusAktif]
+    permission_classes = [IzinKonten]
     queryset = m.Pesan.objects.order_by("-waktu_kirim")
     serializer_class = BacaPesan

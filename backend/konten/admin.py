@@ -1,13 +1,19 @@
+from datetime import datetime, time
+
 from django import forms
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.admin.widgets import AdminDateWidget, AdminTimeWidget
 from django.core.exceptions import PermissionDenied
-from django.db import models
+from django.db import models, transaction
 from django.http import HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.html import format_html
+
 from . import models as m
 
 admin.site.site_url = settings.FRONTEND_URL
@@ -25,7 +31,7 @@ class KontenFormMixin:
         "tagline",
         "alamat",
         "telepon",
-        "jam_layanan",
+        "lokasi_peta",
         "angka_1_label",
         "angka_1_nilai",
         "angka_2_label",
@@ -39,6 +45,7 @@ class KontenFormMixin:
         "subjek",
     }
     textarea_rows = {
+        "jam_layanan": 4,
         "ringkasan": 3,
         "keterangan": 4,
         "visi": 4,
@@ -55,6 +62,8 @@ class KontenFormMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
+            if name in self.declared_fields:
+                continue
             model_field = self._meta.model._meta.get_field(name)
             if not isinstance(model_field, models.TextField):
                 continue
@@ -67,6 +76,9 @@ class KontenFormMixin:
 class ProfilAdminForm(KontenFormMixin, forms.ModelForm):
     class Meta:
         model = m.Profil
+        help_texts = {
+            "jam_layanan": "Satu jadwal per baris, misalnya Senin-Kamis: 07.00-14.30. WIB ditambahkan otomatis.",
+        }
         fields = "__all__"
 
 
@@ -103,9 +115,32 @@ class PengurusAdminForm(KontenFormMixin, forms.ModelForm):
 
 
 class AgendaAdminForm(KontenFormMixin, forms.ModelForm):
+    tanggal = forms.DateField(widget=AdminDateWidget)
+    jam = forms.TimeField(
+        label="Jam mulai (WIB)", required=False, widget=AdminTimeWidget,
+        help_text="Opsional. Misalnya 08.30. Kosongkan jika hanya tanggal yang diketahui.",
+    )
+
     class Meta:
         model = m.Agenda
-        fields = "__all__"
+        exclude = ["waktu_mulai"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.waktu_mulai:
+            local = timezone.localtime(self.instance.waktu_mulai)
+            self.initial["tanggal"] = local.date()
+            self.initial["jam"] = local.time() if self.instance.ada_jam else None
+
+    def clean(self):
+        data = super().clean()
+        if data.get("tanggal"):
+            jam = data.get("jam")
+            self.instance.ada_jam = jam is not None
+            self.instance.waktu_mulai = timezone.make_aware(
+                datetime.combine(data["tanggal"], jam or time.min)
+            )
+        return data
 
 
 class EditLinkMixin:
@@ -118,13 +153,19 @@ class EditLinkMixin:
 
 
 class AdminEditToggleMixin(EditLinkMixin):
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+        if not self.has_change_permission(request):
+            return [field for field in columns if field != "edit_link"]
+        return columns
+
     class Media:
-        js = [f"{static('konten/admin-edit-toggle.js')}?v=3"]
+        js = [f"{static('konten/admin-edit-toggle.js')}?v=4"]
 
 
 class ContentActionsMixin(AdminEditToggleMixin):
     def get_list_display(self, request):
-        columns = super().get_list_display(request)
+        columns = self.list_display
 
         @admin.display(description="Aksi")
         def edit_link(obj):
@@ -254,6 +295,13 @@ class BeritaAdmin(YearDropdownMixin, ContentActionsMixin, admin.ModelAdmin):
     prepopulated_fields = {"slug": ["judul"]}
 
 
+@admin.register(m.Ekstrakurikuler)
+class EkstrakurikulerAdmin(ContentActionsMixin, admin.ModelAdmin):
+    list_display = ["nama", "urutan", "edit_link"]
+    search_fields = ["nama"]
+    actions = None
+
+
 @admin.register(m.Layanan)
 class LayananAdmin(ContentActionsMixin, admin.ModelAdmin):
     form = LayananAdminForm
@@ -264,8 +312,38 @@ class LayananAdmin(ContentActionsMixin, admin.ModelAdmin):
     prepopulated_fields = {"slug": ["nama"]}
 
 
+def current_period():
+    return (m.Pengurus.objects.exclude(periode="").order_by("tingkat", "urutan", "pk")
+            .values_list("periode", flat=True).first())
+
+
 @admin.register(m.Pengurus)
 class PengurusAdmin(AdminEditToggleMixin, admin.ModelAdmin):
+    def changelist_view(self, request, extra_context=None):
+        if request.method == "POST" and "periode_bersama" in request.POST:
+            if not self.has_change_permission(request):
+                raise PermissionDenied
+            period = request.POST["periode_bersama"].strip()
+            if not period or len(period) > 80:
+                return HttpResponseBadRequest("Isi periode sepanjang 1 sampai 80 karakter.")
+            with transaction.atomic():
+                members = m.Pengurus.objects.exclude(periode=period)
+                for member in members:
+                    self.log_change(request, member, f"Periode diubah menjadi {period}.")
+                members.update(periode=period)
+            self.message_user(request, "Periode seluruh pengurus sudah diperbarui.")
+            return HttpResponseRedirect(request.get_full_path())
+        return super().changelist_view(request, {
+            **(extra_context or {}),
+            "periode_bersama": current_period(),
+            "boleh_ubah_periode": self.has_change_permission(request),
+        })
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.periode = current_period() or ""
+        super().save_model(request, obj, form, change)
+
     form = PengurusAdminForm
     list_display = ["jabatan", "nama_admin", "tingkat", "urutan", "periode", "rincian_admin", "edit_link"]
     list_display_links = ["jabatan"]
@@ -274,7 +352,7 @@ class PengurusAdmin(AdminEditToggleMixin, admin.ModelAdmin):
     actions = None
     ordering = ["tingkat", "urutan", "pk"]
     fieldsets = [
-        ("Data pengurus", {"fields": ["tingkat", "jabatan", "nama", "periode", "urutan"]}),
+        ("Data pengurus", {"fields": ["tingkat", "jabatan", "nama", "urutan"]}),
         ("Rincian kelas / guru", {"fields": ["rincian"]}),
     ]
 
@@ -296,14 +374,26 @@ class PengurusAdmin(AdminEditToggleMixin, admin.ModelAdmin):
     class Media:
         js = [
             f"{static('konten/pengurus-admin.js')}?v=2",
-            f"{static('konten/admin-edit-toggle.js')}?v=3",
+            f"{static('konten/admin-edit-toggle.js')}?v=4",
         ]
 
 
 @admin.register(m.Agenda)
 class AgendaAdmin(YearDropdownMixin, ContentActionsMixin, admin.ModelAdmin):
     form = AgendaAdminForm
-    list_display = ["nama", "waktu_mulai", "tempat", "edit_link"]
+    fields = ["nama", "tanggal", "jam", "tempat", "keterangan"]
+    list_display = ["nama", "jadwal", "tempat", "edit_link"]
+
+    def get_fields(self, request, obj=None):
+        if obj and not self.has_change_permission(request, obj):
+            return ["nama", "jadwal", "tempat", "keterangan"]
+        return self.fields
+
+    @admin.display(description="Waktu mulai", ordering="waktu_mulai")
+    def jadwal(self, obj):
+        value = timezone.localtime(obj.waktu_mulai)
+        return date_format(value, "j M Y, H:i" if obj.ada_jam else "j M Y")
+
     list_display_links = ["nama"]
     search_fields = ["nama", "tempat"]
     date_hierarchy = "waktu_mulai"

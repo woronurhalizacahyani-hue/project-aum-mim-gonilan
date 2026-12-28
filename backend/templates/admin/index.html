@@ -13,43 +13,33 @@
 
 {% block content %}
 <div id="content-main">
-  {% dashboard_summary as summary %}
+  {% dashboard_summary available_apps as summary %}
   <section class="dashboard-summary" aria-labelledby="dashboard-summary-title">
     <div class="dashboard-summary-heading">
       <div>
         <span class="dashboard-summary-eyebrow">Area pengelolaan</span>
         <h2 id="dashboard-summary-title">Ringkasan Konten</h2>
-        <p>Pantau data madrasah dan buka bagian yang ingin dikelola.</p>
+        {% if summary %}
+          <p>Pantau data madrasah dan buka bagian yang ingin dikelola.</p>
+        {% elif available_apps %}
+          <p>Buka menu di samping untuk melihat bagian yang bisa kamu kelola.</p>
+        {% else %}
+          <p>Kamu sudah masuk, tetapi akun ini belum memiliki izin untuk mengelola konten. Hubungi administrator untuk meminta akses atau pilih Keluar di menu Akun Pengelola untuk berganti akun.</p>
+        {% endif %}
       </div>
-      <span class="dashboard-summary-count">5 bagian</span>
+      {% if summary %}<span class="dashboard-summary-count">{{ summary|length }} bagian</span>{% endif %}
     </div>
-    <div class="dashboard-summary-grid">
-      <a class="dashboard-summary-card dashboard-summary-card--news" href="{% url 'admin:konten_berita_changelist' %}">
-        <span class="dashboard-summary-card-label">Berita tersimpan</span>
-        <strong data-summary-value="{{ summary.berita }}">{{ summary.berita }}</strong>
-        <span class="dashboard-summary-card-action">Kelola berita <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="dashboard-summary-card dashboard-summary-card--agenda" href="{% url 'admin:konten_agenda_changelist' %}">
-        <span class="dashboard-summary-card-label">Agenda</span>
-        <strong data-summary-value="{{ summary.agenda }}">{{ summary.agenda }}</strong>
-        <span class="dashboard-summary-card-action">Kelola agenda <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="dashboard-summary-card dashboard-summary-card--services" href="{% url 'admin:konten_layanan_changelist' %}">
-        <span class="dashboard-summary-card-label">Layanan</span>
-        <strong data-summary-value="{{ summary.layanan }}">{{ summary.layanan }}</strong>
-        <span class="dashboard-summary-card-action">Kelola layanan <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="dashboard-summary-card dashboard-summary-card--staff" href="{% url 'admin:konten_pengurus_changelist' %}">
-        <span class="dashboard-summary-card-label">Pengurus</span>
-        <strong data-summary-value="{{ summary.pengurus }}">{{ summary.pengurus }}</strong>
-        <span class="dashboard-summary-card-action">Kelola pengurus <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="dashboard-summary-card dashboard-summary-card--messages{% if summary.pesan_belum_dibaca %} dashboard-summary-card--unread{% endif %}" href="{% url 'admin:konten_pesan_changelist' %}">
-        <span class="dashboard-summary-card-label">Pesan belum dibaca</span>
-        <strong data-summary-value="{{ summary.pesan_belum_dibaca }}">{{ summary.pesan_belum_dibaca }}</strong>
-        <span class="dashboard-summary-card-action">Lihat pesan masuk <span aria-hidden="true">→</span></span>
-      </a>
-    </div>
+    {% if summary %}
+      <div class="dashboard-summary-grid">
+        {% for card in summary %}
+          <a class="dashboard-summary-card dashboard-summary-card--{{ card.style }}{% if card.style == 'messages' and card.count %} dashboard-summary-card--unread{% endif %}" href="{{ card.url }}">
+            <span class="dashboard-summary-card-label">{{ card.label }}</span>
+            <strong data-summary-value="{{ card.count }}">{{ card.count }}</strong>
+            <span class="dashboard-summary-card-action">{{ card.action }} <span aria-hidden="true">→</span></span>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
   </section>
 
   {% get_admin_log 8 as admin_log for_user user %}
