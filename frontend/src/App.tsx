@@ -352,30 +352,27 @@ function Profile() {
     </div>
   </div>
 }
-function OrgNode({ title, name, level, delay, className = '', children }: {
+function OrgNode({ title, name, level, className = '', children }: {
   title: string
   name?: string
   level: number
-  delay: number
   className?: string
   children?: ReactNode
 }) {
-  return <article className={`org-node ${className}`} data-level={level}
-    style={{ animationDelay: `${delay}ms` }}>
+  return <article className={`org-node ${className}`} data-level={level}>
     <h3>{title}</h3>
     {name && <p>{name}</p>}
     {children}
   </article>
 }
 
-function OrgConnector({ level, delay, orientation = 'vertical', className = '' }: {
+function OrgConnector({ level, orientation = 'vertical', className = '' }: {
   level: number
-  delay: number
   orientation?: 'vertical' | 'horizontal'
   className?: string
 }) {
   return <span className={`org-connector org-connector--${orientation} ${className}`}
-    data-level={level} style={{ animationDelay: `${delay}ms` }} aria-hidden="true"/>
+    data-level={level} aria-hidden="true"/>
 }
 
 type OrgMember = {
@@ -390,12 +387,7 @@ type OrgMember = {
 
 function Pengurus() {
   const {data}=useProfile()
-  const orgNodeIntervalMs = 480
   return <Data<OrgMember[]> path="pengurus/">{items => {
-    let nodeOrder = 0
-    const nextNodeDelay = () => nodeOrder++ * orgNodeIntervalMs
-    const nextLineDelay = () => (nodeOrder + 1) * orgNodeIntervalMs
-    const nodeGroupEndDelay = (count: number) => (nodeOrder + count) * orgNodeIntervalMs
     const membersAt = (level: number) => items
       .filter(item => item.tingkat === level)
       .sort((a, b) => a.urutan - b.urutan || a.id - b.id)
@@ -405,7 +397,7 @@ function Pengurus() {
         return { label: label.trim(), name: name.join('|').trim() }
       })
       return <OrgNode key={member.id} title={member.jabatan} name={member.nama || undefined}
-        level={member.tingkat} delay={nextNodeDelay()} className={className}>
+        level={member.tingkat} className={className}>
         {details.length > 0 && <ul className={`org-class-list ${member.jabatan === 'Guru Mapel' ? 'org-class-list--teachers' : ''}`}>
           {details.map((detail, index) => <li key={`${member.id}-${index}`}>
             {detail.label}{detail.name && <span className="org-class-teacher">{detail.name}</span>}
@@ -436,81 +428,73 @@ function Pengurus() {
               <div className="org-chart">
                 {membersAt(1).length > 0 && <div className="org-row org-row--head">
                   {membersAt(1).map((member, index) => <Fragment key={member.id}>
-                    {index === 1 && <OrgConnector level={1} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>}
+                    {index === 1 && <OrgConnector level={1} orientation="horizontal" className="org-connector--dashed"/>}
                     {renderNode(member, index === 0 ? 'org-node--committee' : index === 1 ? 'org-node--principal' : '')}
                   </Fragment>)}
                 </div>}
                 {membersAt(2).length > 0 && <>
-                  <OrgConnector level={1} delay={nextLineDelay()}/>
-                  <div className="org-row org-row--pairs" data-level={2}
-                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(2).length)}ms` }}>
+                  <OrgConnector level={2}/>
+                  <div className="org-row org-row--pairs" data-level={2}>
                     {membersAt(2).map((member, index) => <Fragment key={member.id}>
-                      {index > 0 && <OrgConnector level={2} delay={nextLineDelay()} orientation="horizontal"/>}
+                      {index > 0 && <OrgConnector level={2} orientation="horizontal"/>}
                       {renderNode(member)}
                     </Fragment>)}
                   </div>
                 </>}
                 {membersAt(3).length > 0 && <>
-                  <OrgConnector level={2} delay={nextLineDelay()}/>
-                  <div className="org-row org-row--side" data-level={3}
-                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(3).length)}ms` }}>
+                  <OrgConnector level={3}/>
+                  <div className="org-row org-row--side" data-level={3}>
                     {membersAt(3).map((member, index) => renderNode(
                       member,
                       index === 0 ? 'org-node--main' : index === 1 ? 'org-node--aside' : '',
                     ))}
-                    {membersAt(3).length > 1 && <OrgConnector level={3} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>}
+                    {membersAt(3).length > 1 && <OrgConnector level={3} orientation="horizontal" className="org-connector--dashed"/>}
                   </div>
                 </>}
                 {membersAt(4).length > 0 && <>
-                  <OrgConnector level={3} delay={nextLineDelay()}/>
-                  <div className="org-row org-row--pairs" data-level={4}
-                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(4).length)}ms` }}>
+                  <OrgConnector level={4}/>
+                  <div className="org-row org-row--pairs" data-level={4}>
                     {membersAt(4).map((member, index) => <Fragment key={member.id}>
-                      {index > 0 && <OrgConnector level={4} delay={nextLineDelay()} orientation="horizontal"/>}
+                      {index > 0 && <OrgConnector level={4} orientation="horizontal"/>}
                       {renderNode(member)}
                     </Fragment>)}
                   </div>
                 </>}
                 {membersAt(5).length > 0 && <>
-                  <OrgConnector level={4} delay={nextLineDelay()}/>
+                  <OrgConnector level={5}/>
                   {centerRow(5)}
                 </>}
                 {membersAt(6).length > 0 && <>
-                  <OrgConnector level={5} delay={nextLineDelay()}/>
-                  <div className="org-branch-grid org-branch-grid--five" data-level={6}
-                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(6).length)}ms`,
-                      gridTemplateColumns: `repeat(${membersAt(6).length}, minmax(0, 1fr))` }}>
+                  <OrgConnector level={6}/>
+                  <div className="org-branch-grid org-branch-grid--five" data-level={6}>
                     {membersAt(6).map(member => <div className="org-branch-item" key={member.id}>
-                      <OrgConnector level={6} delay={nextLineDelay()}/>
+                      <OrgConnector level={6}/>
                       {renderNode(member)}
                     </div>)}
                   </div>
                 </>}
                 {membersAt(7).length > 0 && <>
-                  <OrgConnector level={6} delay={nextLineDelay()} className="org-connector--branch-gap"/>
+                  <OrgConnector level={7} className="org-connector--branch-gap"/>
                   {centerRow(7)}
                 </>}
                 {membersAt(8).length > 0 && <>
-                  <OrgConnector level={7} delay={nextLineDelay()} className="org-connector--branch-gap"/>
-                  <div className="org-branch-grid org-branch-grid--seven" data-level={8}
-                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(8).length)}ms`,
-                      gridTemplateColumns: `repeat(${membersAt(8).length}, minmax(0, 1fr))` }}>
+                  <OrgConnector level={8} className="org-connector--branch-gap"/>
+                  <div className="org-branch-grid org-branch-grid--seven" data-level={8}>
                     {membersAt(8).map(member => <div className="org-branch-item" key={member.id}>
-                      <OrgConnector level={8} delay={nextLineDelay()}/>
+                      <OrgConnector level={8}/>
                       {renderNode(member)}
                     </div>)}
                   </div>
                 </>}
                 {membersAt(9).length > 0 && <>
-                  <OrgConnector level={8} delay={nextLineDelay()}/>
-                  <div className="org-row org-row--guard" data-level={9}
-                    style={{ animationDelay: `${nodeGroupEndDelay(membersAt(9).length)}ms` }}>
+                  <OrgConnector level={9}/>
+                  <div className="org-row org-row--guard" data-level={9}>
                     {membersAt(9).map((member, index) => renderNode(member, index === 0 ? 'org-node--aside' : ''))}
-                    <OrgConnector level={9} delay={nextLineDelay()} orientation="horizontal" className="org-connector--dashed"/>
+                    <OrgConnector level={9} orientation="horizontal" className="org-connector--dashed"/>
                   </div>
                 </>}
                 {membersAt(10).length > 0 && <>
-                  <OrgConnector level={9} delay={nextLineDelay()}/>
+                  <OrgConnector level={10}/>
                   {centerRow(10)}
                 </>}
               </div>

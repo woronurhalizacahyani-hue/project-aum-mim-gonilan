@@ -1821,6 +1821,8 @@ footer > small {
 .org-branch-grid {
   position: relative;
   display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 14px;
   align-items: stretch;
 }
@@ -1834,12 +1836,10 @@ footer > small {
   background: #7d9ca8;
 }
 .org-branch-grid--five {
-  --org-branch-inset: 10%;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  --org-branch-inset: calc((100% + 14px) / 10 - 7px);
 }
 .org-branch-grid--seven {
-  --org-branch-inset: 7.1429%;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  --org-branch-inset: calc((100% + 8px) / 14 - 4px);
   gap: 8px;
 }
 .org-branch-item {
@@ -1906,14 +1906,6 @@ footer > small {
   right: 0;
   width: 260px;
 }
-.org-node,
-.org-connector,
-.org-row::before,
-.org-row::after,
-.org-branch-grid::before {
-  animation: none;
-}
-
 @media (max-width: 880px) {
   .profile-layout { width: calc(100% - 48px); }
   .profile-intro { gap: 18px 30px; }
@@ -2009,13 +2001,13 @@ footer > small {
   .org-row--side > .org-node--aside {
     right: auto;
   }
-  .org-branch-grid--five,
-  .org-branch-grid--seven {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 16px;
+  .org-branch-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
-  .org-branch-grid::before {
+  .org-branch-grid::before,
+  .org-branch-item > .org-connector--vertical {
     display: none;
   }
   .org-branch-item {
@@ -2023,7 +2015,10 @@ footer > small {
     height: auto;
     margin-inline: auto;
   }
-  .org-branch-item .org-node { height: auto; }
+  .org-branch-item .org-node {
+    height: auto;
+    padding: 14px 16px;
+  }
   .org-class-list--teachers { text-align: center; }
   .org-row--guard {
     display: flex;
@@ -2035,27 +2030,23 @@ footer > small {
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .org-node {
-    opacity: 0;
-    animation: org-node-in .48s cubic-bezier(.16,1,.3,1) both;
+  /* Animate each row with its incoming line. Nested lines can then
+     reappear immediately when switching from mobile to desktop. */
+  .org-chart > * {
+    --org-step: 480ms;
+    transform-origin: top center;
+    animation: org-row-in var(--org-step) cubic-bezier(.16,1,.3,1) backwards;
+    animation-delay: calc(var(--org-order, 0) * var(--org-step));
   }
-  .org-connector,
-  .org-row--pairs::before,
-  .org-row--side::before,
-  .org-row--guard::before,
-  .org-branch-grid::before {
-    transform: scaleY(0);
-    transform-origin: top;
-    animation: org-line-y .42s ease-out both;
-    animation-delay: inherit;
-  }
-  .org-connector--horizontal,
-  .org-branch-grid::before {
-    transform: scaleX(0);
-    animation-name: org-line-x;
-  }
-  .org-connector--horizontal { transform-origin: left; }
-  .org-branch-grid::before { transform-origin: center; }
+  .org-chart > [data-level="2"] { --org-order: 1; }
+  .org-chart > [data-level="3"] { --org-order: 2; }
+  .org-chart > [data-level="4"] { --org-order: 3; }
+  .org-chart > [data-level="5"] { --org-order: 4; }
+  .org-chart > [data-level="6"] { --org-order: 5; }
+  .org-chart > [data-level="7"] { --org-order: 6; }
+  .org-chart > [data-level="8"] { --org-order: 7; }
+  .org-chart > [data-level="9"] { --org-order: 8; }
+  .org-chart > [data-level="10"] { --org-order: 9; }
   .profile-pending { opacity: 0; }
   .profile-shown {
     animation: profile-rise .82s cubic-bezier(.16,1,.3,1) var(--reveal-delay, 0ms) backwards;
@@ -2070,12 +2061,6 @@ footer > small {
   .ppdb-modal { animation: none; }
   .profile-pending { opacity: 0; }
   .profile-shown { animation: profile-fade .35s ease var(--reveal-delay, 0ms) backwards; }
-  .org-node { opacity: 1; transform: none; }
-  .org-connector,
-  .org-row--pairs::before,
-  .org-row--side::before,
-  .org-row--guard::before,
-  .org-branch-grid::before { transform: none; animation: none; }
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -2194,15 +2179,9 @@ footer > small {
   from { opacity: 0; transform: translate(26px, 16px); filter: blur(4px); }
   to { opacity: 1; transform: translate(0); filter: blur(0); }
 }
-@keyframes org-node-in {
+@keyframes org-row-in {
   from { opacity: 0; transform: translateY(-16px) scale(.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes org-line-y {
-  to { transform: scaleY(1); }
-}
-@keyframes org-line-x {
-  to { transform: scaleX(1); }
+  to { opacity: 1; transform: none; }
 }
 
 .bar nav { margin-left: auto; }
